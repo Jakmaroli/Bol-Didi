@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B6B57">
+<title>Bol Didi · बोल दीदी</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;600;800&family=Noto+Sans+Tamil:wght@400;600;800&family=Noto+Sans+Telugu:wght@400;600;800&family=Noto+Sans+Bengali:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#F4F7F5;--card:#fff;--ink:#12211D;--muted:#4A5A55;--line:#D6DEDA;--green:#0B6B57;--green-d:#0B3F35;
+--tint:#E3F1EC;--amber:#A84A00;--amber-d:#7A3600;--amber-t:#FFF1E0;--red:#B3261E;--red-d:#8C1D18;--red-t:#FCEEEC}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Mukta,'Noto Sans Kannada','Noto Sans Tamil','Noto Sans Telugu','Noto Sans Bengali',system-ui,sans-serif;font-size:18px}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #E0A526;outline-offset:2px}
+.screen{display:none;min-height:100dvh;max-width:480px;margin:0 auto;flex-direction:column}
+.screen.on{display:flex}
+header{min-height:60px;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border-bottom:1px solid var(--line)}
+.brand{font-size:24px;font-weight:800;color:var(--green);text-decoration:none}
+.hbtns{display:flex;gap:6px;align-items:center}
+.iconbtn{min-width:44px;height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:600}
+.pill{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--tint);color:#084F40;font-size:14px;font-weight:600}
+.pill.off{background:var(--amber-t);color:var(--amber-d)}
+.who{padding:10px 20px 0;font-size:15px;color:var(--muted)}
+.who b{color:var(--ink)}
+.grow{flex:1}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:0 24px;text-align:center}
+.mic{width:184px;height:184px;border-radius:50%;border:none;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 14px #CFE6DE}
+.big{font-size:44px;font-weight:800;line-height:1.15}
+.muted{color:var(--muted)}
+.card{margin:0 16px;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.btn{min-height:60px;border-radius:16px;border:2px solid var(--green);background:var(--card);color:var(--green);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 18px;width:100%;text-align:center}
+.btn.primary{background:var(--green);color:#fff;min-height:64px;font-size:23px;font-weight:800}
+.btn.amber{border-color:var(--amber);color:var(--amber-d)}
+.btn:disabled{background:#DCE3E0;border-color:#DCE3E0;color:var(--muted)}
+.link{background:none;border:none;color:var(--green);font-weight:700;font-size:17px;text-decoration:underline;padding:10px}
+.foot{padding:14px 16px 22px;display:flex;flex-direction:column;gap:10px}
+.banner{margin:14px 16px 0;padding:12px 14px;border-radius:14px;background:var(--amber-t);border:1px solid var(--amber);color:var(--amber-d)}
+/* language picker */
+.langs{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px}
+.lang{min-height:84px;border-radius:18px;border:2px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:26px;font-weight:800;color:var(--ink)}
+.lang small{font-size:14px;font-weight:500;color:var(--muted)}
+.lang[aria-pressed="true"]{border-color:var(--green);box-shadow:0 0 0 2px var(--green) inset;background:var(--tint)}
+/* forms */
+.form{padding:20px 16px;display:flex;flex-direction:column;gap:14px}
+.form h1{margin:0;font-size:34px;font-weight:800;color:var(--green)}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:16px;font-weight:600;color:var(--muted)}
+label.f input{min-height:56px;padding:8px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:22px;font-weight:700;color:var(--ink);width:100%}
+label.f input:focus{border-color:var(--green);outline:none}
+.err{min-height:24px;color:var(--red-d);font-weight:700;font-size:16px}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.role{min-height:64px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:17px;font-weight:700;color:var(--ink);padding:6px 10px}
+.role[aria-pressed="true"]{border-color:var(--green);background:var(--tint);box-shadow:0 0 0 2px var(--green) inset}
+.demo{margin:6px 16px 24px;padding:14px;border-radius:16px;border:2px dashed var(--line);display:flex;flex-direction:column;gap:10px}
+.demo .t{font-weight:700;color:var(--muted);font-size:15px}
+.demo .row3{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.demo .btn{min-height:52px;font-size:17px}
+/* recording */
+#s-rec{background:var(--green-d);color:#fff}
+#s-rec header{background:transparent;border:none}
+#s-rec .brand{color:#fff}
+.stop{width:132px;height:132px;border-radius:50%;border:none;background:#fff;color:var(--green-d);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px #1E5B4E}
+.bar{width:100%;height:8px;border-radius:4px;background:#1E5B4E;overflow:hidden}
+.bar i{display:block;height:8px;background:#fff;width:0}
+.dot{width:14px;height:14px;border-radius:50%;background:#FFB86B;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.ghost{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #9CCFC0;background:transparent;color:#fff;font-size:17px;font-weight:600}
+/* confirm */
+.say{margin:14px 16px 0;padding:14px 14px 14px 16px;border-radius:16px;background:var(--green);color:#fff;display:flex;gap:12px;align-items:flex-start}
+.say.bad{background:var(--card);color:var(--ink);border:2px solid var(--red)}
+.say .t{flex:1;font-size:19px;line-height:1.4;font-weight:500}
+.round{flex-shrink:0;width:52px;height:52px;border-radius:50%;border:2px solid var(--green);background:#fff;color:var(--green);display:flex;align-items:center;justify-content:center}
+.rows{margin:12px 16px 0;border-radius:16px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.row{min-height:52px;padding:6px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #E6ECE9;cursor:pointer}
+.row:last-child{border-bottom:none}
+.row .k{font-size:16px;color:var(--muted)}
+.row .v{font-size:20px;font-weight:700;text-align:right;background:none;border:none;padding:0;color:inherit;font-family:inherit}
+.row .v.empty{font-size:17px;font-weight:600;color:var(--muted)}
+.row.bad{background:var(--red-t);border-top:2px solid var(--red);border-bottom:2px solid var(--red)}
+.row.bad .k,.row.bad .v{color:var(--red-d);font-weight:700}
+.row input{font-size:20px;font-weight:700;width:60%;padding:6px 10px;border:2px solid var(--green);border-radius:10px;text-align:right}
+.chip{display:inline-block;padding:3px 10px;border-radius:8px;background:var(--tint);color:#084F40;font-size:17px;font-weight:700;margin-left:6px}
+.chip.pend{background:var(--amber-t);color:var(--amber-d);border:1px dashed var(--amber)}
+.hint{padding:8px 20px 0;font-size:15px;color:var(--muted)}
+/* visits + team */
+.day{padding:16px 20px 6px;font-size:16px;font-weight:700;color:var(--muted)}
+.visit{min-height:72px;padding:8px 14px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #E6ECE9;width:100%;background:none;border-left:none;border-right:none;border-top:none;text-align:left;color:inherit}
+.visit:last-child{border-bottom:none}
+.visit b{font-size:20px}
+.visit small{display:block;font-size:16px;color:var(--muted)}
+.tick{width:40px;height:40px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tick.wait{background:var(--amber-t);color:var(--amber-d);border:2px dashed var(--amber)}
+.count{min-width:48px;height:48px;padding:0 10px;border-radius:14px;background:var(--tint);color:#084F40;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.count.zero{background:var(--amber-t);color:var(--amber-d)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.title{padding:18px 20px 0}
+.title h2{margin:0;font-size:28px;font-weight:800}
+#busy{position:fixed;inset:0;background:rgba(11,63,53,.92);color:#fff;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:26px;font-weight:800;z-index:9}
+#busy.on{display:flex}
+#toast{position:fixed;left:16px;right:16px;bottom:18px;max-width:448px;margin:0 auto;padding:14px 16px;border-radius:14px;background:var(--ink);color:#fff;font-size:17px;display:none;z-index:10}
+</style>
+</head>
+<body>
+
+<!-- 0. LANGUAGE -->
+<section class="screen" id="s-lang">
+  <header><a class="brand" href="/">बोल दीदी</a></header>
+  <div class="title"><h2>भाषा चुनें · Choose language</h2><p class="muted" style="margin:6px 0 0" data-t="chooseLang"></p></div>
+  <div class="langs" id="langs"></div>
+</section>
+
+<!-- 1. LOGIN -->
+<section class="screen" id="s-login">
+  <header><a class="brand" href="/">बोल दीदी</a><button class="iconbtn" data-act="lang" aria-label="Language"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="lname"></span></button></header>
+  <form class="form" id="f-login" novalidate>
+    <h1 data-t="welcome"></h1>
+    <p class="muted" style="margin:0" data-t="loginHint"></p>
+    <label class="f"><span data-t="phone"></span><input id="l-phone" inputmode="numeric" autocomplete="tel" maxlength="10" pattern="[0-9]*"></label>
+    <label class="f"><span data-t="pin"></span><input id="l-pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" pattern="[0-9]*"></label>
+    <div class="err" id="l-err" role="alert"></div>
+    <button class="btn primary" type="submit" data-t="login"></button>
+    <button class="link" type="button" id="to-signup" data-t="newAcc"></button>
+  </form>
+  <div class="demo" id="demo-box" hidden>
+    <div class="t" data-t="demoTitle"></div>
+    <div class="row3">
+      <button class="btn" data-demo="worker-hi"><span><span data-t="demoWorker"></span><br><small>हिंदी</small></span></button>
+      <button class="btn" data-demo="worker-kn"><span><span data-t="demoWorker"></span><br><small>ಕನ್ನಡ</small></span></button>
+    </div>
+    <button class="btn" data-demo="supervisor" data-t="demoSupervisor"></button>
+    <div class="muted" style="font-size:14px">9000000001 / 9000000002 / 9000000003 · PIN 1234</div>
+  </div>
+</section>
+
+<!-- 2. SIGN UP -->
+<section class="screen" id="s-signup">
+  <header><a class="brand" href="/">बोल दीदी</a><button class="iconbtn" data-act="lang" aria-label="Language"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="lname"></span></button></header>
+  <form class="form" id="f-signup" novalidate>
+    <h1 data-t="newAcc"></h1>
+    <label class="f"><span data-t="name"></span><input id="s-name" autocomplete="name" maxlength="60"></label>
+    <label class="f"><span data-t="phone"></span><input id="s-phone" inputmode="numeric" autocomplete="tel" maxlength="10" pattern="[0-9]*"></label>
+    <label class="f"><span data-t="centre"></span><input id="s-centre" maxlength="80"></label>
+    <div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:16px;font-weight:600;color:var(--muted)"><span data-t="role"></span>
+      <div class="roles"><button type="button" class="role" data-role="worker" aria-pressed="true" data-t="worker"></button><button type="button" class="role" data-role="supervisor" aria-pressed="false" data-t="supervisor"></button></div></div>
+    <label class="f"><span data-t="pin"></span><input id="s-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]*"></label>
+    <div class="err" id="s-err" role="alert"></div>
+    <button class="btn primary" type="submit" data-t="createAcc"></button>
+    <button class="link" type="button" id="to-login" data-t="haveAcc"></button>
+  </form>
+</section>
+
+<!-- 3. WORKER HOME -->
+<section class="screen" id="s-home">
+  <header><a class="brand" href="/">बोल दीदी</a><div class="hbtns"><div class="pill net"></div>
+    <button class="iconbtn" data-act="lang" aria-label="Language"><span class="lname"></span></button>
+    <button class="iconbtn" data-act="logout" aria-label="Log out"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg></button></div></header>
+  <div class="banner demo-banner" hidden style="font-size:14px;line-height:1.35"><b>Demo mode</b> (no API key): each recording returns a sample visit in your language: a complete one, then a missing weight, then a misheard weight.</div>
+  <div class="who"><b class="uname"></b> · <span class="ucentre"></span></div>
+  <div class="grow center">
+    <button class="mic" id="b-mic" aria-label="Start speaking"><svg aria-hidden="true" width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg></button>
+    <div class="big" style="margin-top:12px" data-t="speak"></div>
+    <div class="muted" style="font-size:19px;line-height:1.4" data-t="speakHint"></div>
+  </div>
+  <div class="card"><div class="muted" style="font-size:14px;font-weight:700" data-t="example"></div><div style="font-size:17px;line-height:1.45" data-t="exampleText"></div></div>
+  <div class="foot"><button class="btn" id="b-visits" style="justify-content:space-between"><span data-t="today"></span><span id="count" class="chip" style="background:var(--green);color:#fff">0</span></button></div>
+</section>
+
+<!-- 4. RECORDING -->
+<section class="screen" id="s-rec">
+  <header><span class="brand">बोल दीदी</span><button class="ghost" id="b-cancel" data-t="cancel"></button></header>
+  <div class="grow center">
+    <div style="display:flex;align-items:center;gap:10px;font-size:20px;font-weight:600;color:#CFE6DE"><span class="dot"></span><span data-t="recording"></span></div>
+    <div class="big" id="rec-title"></div>
+    <div style="font-size:30px;font-weight:700"><span id="rec-t">0:00</span> <span style="font-size:20px;font-weight:500;color:#CFE6DE">/ 0:30</span></div>
+    <div class="bar"><i id="rec-bar"></i></div>
+    <div style="font-size:16px;color:#CFE6DE" data-t="limit"></div>
+  </div>
+  <div class="center" style="padding-bottom:32px;gap:14px">
+    <button class="stop" id="b-stop" aria-label="Stop recording"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="3"/></svg></button>
+    <div style="font-size:26px;font-weight:800" data-t="done"></div>
+  </div>
+</section>
+
+<!-- 5. CONFIRM (also the missing-field state) -->
+<section class="screen" id="s-confirm">
+  <header><span class="brand">बोल दीदी</span><div class="muted" style="font-size:16px;font-weight:600" data-t="check"></div></header>
+  <div class="say" id="say"><div class="t" id="say-t"></div>
+    <button class="round" id="b-replay" aria-label="Play again"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button></div>
+  <div class="rows" id="rows"></div>
+  <div class="hint" data-t="tapToFix"></div>
+  <div class="grow"></div>
+  <div class="foot">
+    <button class="btn primary" id="b-fix" style="display:none"></button>
+    <button class="btn primary" id="b-yes"></button>
+    <button class="btn amber" id="b-again" data-t="again"></button>
+  </div>
+</section>
+
+<!-- 6. VISITS -->
+<section class="screen" id="s-visits">
+  <header><a class="brand" href="/">बोल दीदी</a><div class="muted" style="font-size:16px;font-weight:600" data-t="visits"></div></header>
+  <div class="banner" id="q-banner" style="display:none"></div>
+  <div id="list"></div>
+  <div class="grow"></div>
+  <div class="foot">
+    <div class="two"><button class="btn" data-act="register" data-t="monthPdf"></button><button class="btn" data-act="csv" data-t="csv"></button></div>
+    <button class="btn primary" id="b-next" data-t="next"></button>
+  </div>
+</section>
+
+<!-- 7. SUPERVISOR -->
+<section class="screen" id="s-team">
+  <header><a class="brand" href="/">बोल दीदी</a><div class="hbtns">
+    <button class="iconbtn" data-act="lang" aria-label="Language"><span class="lname"></span></button>
+    <button class="iconbtn" data-act="logout" aria-label="Log out"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg></button></div></header>
+  <div class="title"><h2 data-t="team"></h2><p class="muted" style="margin:4px 0 0"><b class="uname"></b> · <span class="ucentre"></span></p></div>
+  <div class="day" data-t="teamHint"></div>
+  <div class="rows" style="margin-top:0" id="team"></div>
+  <div class="day" data-t="visits"></div>
+  <div class="rows" style="margin-top:0" id="team-visits"></div>
+  <div class="grow"></div>
+  <div class="foot"><div class="two"><button class="btn" data-act="register" data-t="centreRegister"></button><button class="btn" data-act="csv" data-t="csv"></button></div></div>
+</section>
+
+<div id="busy"><div class="dot" style="width:22px;height:22px"></div><div id="busy-t"></div></div>
+<div id="toast" role="status"></div>
+<audio id="player"></audio>
+
+<script>
+// ---------- helpers ----------
+const $ = id => document.getElementById(id), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const show = id => { $$('.screen').forEach(s => s.classList.toggle('on', s.id === id)); window.scrollTo(0, 0); };
+const busy = (on, t) => { $('busy').classList.toggle('on', on); if (t) $('busy-t').textContent = t; };
+let toastT; const toast = m => { $('toast').textContent = m; $('toast').style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => $('toast').style.display = 'none', 4000); };
+
+// ---------- language ----------
+let I18N = store.get('bd-i18n', null), LANG = store.get('bd-lang', null), USER = store.get('bd-user', null), HEALTH = {};
+const D = () => I18N[LANG] || I18N.hi;
+const t = (k, v = {}) => (D().ui[k] ?? I18N.en.ui[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const fl = f => D().fields[f];
+const langInfo = c => I18N.langs.find(l => l.code === c) || I18N.langs[0];
+function applyLang() {
+  document.documentElement.lang = LANG || 'hi';
+  $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  $$('.lname').forEach(el => el.textContent = langInfo(LANG).name);
+  if (USER) { $$('.uname').forEach(e => e.textContent = USER.name); $$('.ucentre').forEach(e => e.textContent = USER.centre); }
+  $('b-yes').textContent = '✓ ' + t('yes');
+  netPill();
+}
+function renderLangs() {
+  $('langs').innerHTML = I18N.langs.map(l => `<button class="lang" data-code="${l.code}" aria-pressed="${l.code === LANG}">${esc(l.name)}<small>${esc(l.en)}</small></button>`).join('');
+}
+$('langs').onclick = async e => {
+  const b = e.target.closest('[data-code]'); if (!b) return;
+  LANG = b.dataset.code; store.set('bd-lang', LANG);
+  if (USER) { try { const r = await api('/api/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: LANG }) }); USER = r.user; store.set('bd-user', USER); } catch (e) {} }
+  applyLang(); home();
+};
+
+// ---------- network ----------
+async function api(url, opts = {}) {
+  const r = await fetch(url, { credentials: 'same-origin', ...opts });
+  if (r.status === 401 && url !== '/api/login') { USER = null; store.set('bd-user', null); applyLang(); show('s-login'); throw new Error('login'); }
+  const body = r.headers.get('content-type')?.includes('json') ? await r.json() : await r.text();
+  if (!r.ok) throw new Error(body?.detail || r.status);
+  return body;
+}
+const postClip = (url, blob, extra = {}) => { const fd = new FormData(); fd.append('file', blob, 'clip.webm'); for (const k in extra) fd.append(k, extra[k]); return api(url, { method: 'POST', body: fd }); };
+function netPill() { const on = navigator.onLine; $$('.net').forEach(p => { p.className = 'pill net' + (on ? '' : ' off'); p.textContent = on ? t('signalOk') : t('signalOff'); }); }
+addEventListener('online', () => { netPill(); drain(); }); addEventListener('offline', netPill);
+
+// ---------- auth ----------
+function home() {
+  if (!LANG) { renderLangs(); return show('s-lang'); }
+  if (!USER) return show('s-login');
+  if (USER.role === 'supervisor') { renderTeam(); return show('s-team'); }
+  refreshCounts(); show('s-home');
+}
+function signedIn(user) { USER = user; LANG = user.lang; store.set('bd-user', USER); store.set('bd-lang', LANG); applyLang(); home(); drain(); }
+const ERR = { wrongPin: 'wrongPin', locked: 'locked', phoneTaken: 'phoneTaken', badInput: 'badInput' };
+$('f-login').onsubmit = async e => { e.preventDefault(); $('l-err').textContent = '';
+  try { const r = await api('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: $('l-phone').value, pin: $('l-pin').value }) }); $('l-pin').value = ''; signedIn(r.user); }
+  catch (err) { $('l-err').textContent = t(ERR[err.message] || 'failed'); } };
+let role = 'worker';
+$$('.role').forEach(b => b.onclick = () => { role = b.dataset.role; $$('.role').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$('f-signup').onsubmit = async e => { e.preventDefault(); $('s-err').textContent = '';
+  const body = { name: $('s-name').value, phone: $('s-phone').value, centre: $('s-centre').value, pin: $('s-pin').value, role, lang: LANG };
+  try { const r = await api('/api/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); $('s-pin').value = ''; signedIn(r.user); }
+  catch (err) { $('s-err').textContent = t(ERR[err.message] || 'failed'); } };
+$('to-signup').onclick = () => show('s-signup'); $('to-login').onclick = () => show('s-login');
+$$('[data-demo]').forEach(b => b.onclick = async () => { try { const r = await api('/api/demo-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ who: b.dataset.demo }) }); signedIn(r.user); } catch (e) { toast(t('failed')); } });
+document.addEventListener('click', async e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  if (a.dataset.act === 'lang') { renderLangs(); show('s-lang'); }
+  if (a.dataset.act === 'logout') { try { await fetch('/api/logout', { method: 'POST' }); } catch (e) {} USER = null; store.set('bd-user', null); show('s-login'); }
+  if (a.dataset.act === 'register') window.open('/register', '_blank');
+  if (a.dataset.act === 'csv') location.href = '/api/export.csv';
+});
+
+// ---------- offline queue (IndexedDB) + drafts waiting for "yes" ----------
+const idb = new Promise((res, rej) => { const r = indexedDB.open('boldidi', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('queue', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const qtx = async (mode, fn) => { const db = await idb; return new Promise((res, rej) => { const rq = fn(db.transaction('queue', mode).objectStore('queue')); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); };
+const qAdd = blob => qtx('readwrite', s => s.put({ id: Date.now() + '', blob, at: Date.now() / 1000, user: USER?.id }));
+const qAll = async () => (await qtx('readonly', s => s.getAll())).filter(x => !USER || !x.user || x.user === USER.id);
+const qDel = id => qtx('readwrite', s => s.delete(id));
+const dkey = () => 'bd-drafts-' + (USER?.id || 0);
+const drafts = { get: () => store.get(dkey(), []), set: d => store.set(dkey(), d) };
+let draining = false;
+async function drain() {
+  if (draining || !navigator.onLine || !USER || USER.role !== 'worker') return; draining = true;
+  try { for (const item of await qAll()) {
+      const res = await postClip('/api/visits', item.blob, { recorded_at: item.at }); await qDel(item.id);
+      if (!res.unclear) { const d = drafts.get(); d.push({ ...res, audio_b64: '' }); drafts.set(d); }
+      toast(res.unclear ? t('oneUnclear') : t('oneReady'));
+  } } catch (e) {}
+  draining = false; refreshCounts(); if ($('s-visits').classList.contains('on')) renderVisits();
+}
+
+// ---------- recording ----------
+let rec, chunks, stream, tick, t0, fieldMode = null, cancelled = false;
+async function startRec(field = null) {
+  fieldMode = field; cancelled = false;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { toast(t('micPerm')); return; }
+  chunks = []; rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data); rec.onstop = onStop; rec.start();
+  $('rec-title').textContent = field ? t('onlyField', { f: fl(field) }) : t('listening');
+  t0 = Date.now(); show('s-rec');
+  tick = setInterval(() => { const s = (Date.now() - t0) / 1000;
+    $('rec-t').textContent = '0:' + String(Math.floor(s)).padStart(2, '0'); $('rec-bar').style.width = Math.min(100, s / 30 * 100) + '%';
+    if (s >= 30) stopRec(); }, 200);
+}
+function stopRec() { clearInterval(tick); if (rec && rec.state !== 'inactive') rec.stop(); stream && stream.getTracks().forEach(x => x.stop()); }
+async function onStop() {
+  if (cancelled) { show(fieldMode ? 's-confirm' : 's-home'); return; }
+  const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+  if (fieldMode) {
+    busy(true, t('writing'));
+    try { openConfirm(await postClip(`/api/visits/${cur.id}/field`, blob, { field: fieldMode })); }
+    catch (e) { if (e.message !== 'login') { toast(t('failed')); show('s-confirm'); } }
+    busy(false); return;
+  }
+  if (!navigator.onLine) return queueIt(blob);
+  busy(true, t('writing'));
+  try { const res = await postClip('/api/visits', blob, { recorded_at: Date.now() / 1000 }); busy(false);
+    if (res.unclear) { speak(res); toast(res.say); show('s-home'); } else openConfirm(res);
+  } catch (e) { busy(false); if (e.message !== 'login') queueIt(blob); }
+}
+async function queueIt(blob) { await qAdd(blob); toast(t('willSend')); refreshCounts(); await renderVisits(); show('s-visits'); }
+
+// ---------- read-back + confirm ----------
+const FIELDS = ['mother_name', 'child_name', 'age_months', 'weight_kg', 'height_cm', 'vaccines_done', 'vaccines_pending', 'nutrition_status'];
+const REQUIRED = ['child_name', 'weight_kg'], LISTS = ['vaccines_done', 'vaccines_pending'], NUMS = ['age_months', 'weight_kg', 'height_cm'];
+const UNIT = { age_months: 'months', weight_kg: 'kg', height_cm: 'cm' };
+// Same sanity ranges as the server: an impossible number (96 kg for a 2-year-old) blocks saving until fixed.
+const RANGES = { age_months: [0, 72], weight_kg: [1, 30], height_cm: [40, 130] };
+const outOfRange = r => Object.keys(RANGES).filter(f => r[f] != null && (r[f] < RANGES[f][0] || r[f] > RANGES[f][1]));
+const blocking = r => [...missing(r), ...outOfRange(r)];
+let cur = null;
+function speak(res) {
+  const p = $('player'); try { speechSynthesis.cancel(); } catch (e) {}
+  if (res.audio_b64) { p.src = 'data:audio/wav;base64,' + res.audio_b64; p.play().catch(() => {}); }
+  else if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(res.say); u.lang = langInfo(res.lang || LANG).bcp; speechSynthesis.speak(u); }
+}
+const missing = r => REQUIRED.filter(f => r[f] === null || r[f] === '' || r[f] === undefined);
+function openConfirm(res) { cur = res; renderConfirm(); show('s-confirm'); speak(res); }
+function fmt(f, v) {
+  if (LISTS.includes(f)) return v && v.length ? v.map(x => `<span class="chip${f === 'vaccines_pending' ? ' pend' : ''}">${esc(x)}</span>`).join('') : null;
+  return v === null || v === '' || v === undefined ? null : esc(v) + (UNIT[f] ? ' ' + esc(D().units[UNIT[f]]) : '');
+}
+function renderConfirm() {
+  const r = cur.record, bad = new Set((cur.issues || []).map(i => i.field)); blocking(r).forEach(f => bad.add(f));
+  $('rows').innerHTML = FIELDS.map(f => { const v = fmt(f, r[f]);
+    return `<div class="row${bad.has(f) ? ' bad' : ''}" data-f="${f}"><span class="k">${esc(fl(f))}</span><button class="v${v ? '' : ' empty'}" aria-label="${esc(fl(f))}">${v || (bad.has(f) ? esc(t('empty')) : esc(t('notSaid')))}</button></div>`; }).join('');
+  const first = [...bad][0], isBad = !!first;
+  $('say').className = 'say' + (isBad ? ' bad' : ''); $('say-t').textContent = cur.say;
+  $('b-fix').style.display = isBad ? '' : 'none'; if (isBad) { $('b-fix').textContent = t('onlyField', { f: fl(first) }); $('b-fix').onclick = () => startRec(first); }
+  $('b-yes').className = 'btn' + (isBad ? '' : ' primary'); $('b-yes').disabled = blocking(r).length > 0;
+}
+$('rows').onclick = e => {
+  const row = e.target.closest('.row'); if (!row || row.querySelector('input')) return;
+  const f = row.dataset.f, r = cur.record, inp = document.createElement('input');
+  inp.value = LISTS.includes(f) ? (r[f] || []).join(', ') : (r[f] ?? ''); if (NUMS.includes(f)) inp.inputMode = 'decimal';
+  inp.setAttribute('aria-label', fl(f)); row.querySelector('.v').replaceWith(inp); inp.focus();
+  inp.onblur = () => { const v = inp.value.trim();
+    r[f] = LISTS.includes(f) ? v.split(',').map(s => s.trim()).filter(Boolean) : NUMS.includes(f) ? (v === '' || isNaN(+v) ? null : +v) : (v || null);
+    cur.issues = (cur.issues || []).filter(i => i.field !== f);
+    const m = blocking(r)[0];
+    cur.say = !m ? (cur.issues.length ? cur.say : t('fixedAsk'))
+      : missing(r).includes(m) ? t('missingTyped', { f: fl(m) }) : D().say.range.replace(/\{f\}/g, fl(m)).replace('{v}', r[m]);
+    renderConfirm(); };
+  inp.onkeydown = ev => { if (ev.key === 'Enter') inp.blur(); };   // block body: returning false here would cancel typing
+};
+$('b-replay').onclick = () => speak(cur);
+$('b-yes').onclick = async () => { busy(true, t('saving'));
+  try { await api(`/api/visits/${cur.id}/confirm`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ record: cur.record }) });
+    drafts.set(drafts.get().filter(d => d.id !== cur.id)); toast(t('saved')); await renderVisits(); show('s-visits');
+  } catch (e) { if (e.message !== 'login') toast(e.message || t('failed')); } busy(false); refreshCounts(); };
+$('b-again').onclick = () => { fetch(`/api/visits/${cur.id}`, { method: 'DELETE' }).catch(() => {}); drafts.set(drafts.get().filter(d => d.id !== cur.id)); startRec(); };
+
+// ---------- visits ----------
+const TICK = '<span class="tick" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+const WAIT = '<span class="tick wait" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>';
+const dayName = ts => { const d = new Date(ts * 1000), s = d.toLocaleDateString(langInfo(LANG).bcp, { day: 'numeric', month: 'long' });
+  return d.toDateString() === new Date().toDateString() ? t('todayWord') + ', ' + s : s; };
+const summary = v => [v.age_months != null ? v.age_months + ' ' + D().units.months : '', v.weight_kg != null ? v.weight_kg + ' ' + D().units.kg : '',
+  v.vaccines_pending && v.vaccines_pending.length ? v.vaccines_pending.join(', ') + ' ' + t('due') : ''].filter(Boolean).map(esc).join(' · ');
+const visitRow = v => `<div class="visit"><span><b>${esc(v.child_name)}</b>${v.mother_name ? ` <span class="muted" style="font-size:16px">· ${esc(t('mother'))} ${esc(v.mother_name)}</span>` : ''}<small>${summary(v)}</small></span>${TICK}</div>`;
+async function savedVisits() {
+  try { const s = await api('/api/visits'); store.set('bd-saved-' + USER.id, s); return s; }
+  catch (e) { return store.get('bd-saved-' + (USER?.id || 0), []); }
+}
+async function renderVisits() {
+  const queued = await qAll(), dr = drafts.get(), saved = await savedVisits();
+  $('q-banner').style.display = queued.length ? '' : 'none';
+  $('q-banner').innerHTML = `<b>${esc(navigator.onLine ? t('sending') : t('noSignalNow'))}</b><br>${esc(t('willSend'))} ${esc(t('nPending', { n: queued.length }))}`;
+  let h = '';
+  if (queued.length || dr.length) { h += `<div class="day">${esc(t('pendingWork'))}</div><div class="rows" style="margin-top:0">`;
+    h += queued.map(() => `<div class="visit"><span><b>${esc(t('voiceSaved'))}</b><small style="color:var(--amber-d);font-weight:600">${esc(t('toSend'))}</small></span>${WAIT}</div>`).join('');
+    h += dr.map(d => `<button class="visit" data-draft="${esc(d.id)}"><span><b>${esc(d.record.child_name || t('noName'))}</b><small style="color:var(--amber-d);font-weight:600">${esc(t('tapToCheck'))}</small></span>${WAIT}</button>`).join('') + '</div>'; }
+  const groups = {}; saved.forEach(v => (groups[dayName(v.recorded_at)] ||= []).push(v));
+  for (const day in groups) h += `<div class="day">${esc(day)}</div><div class="rows" style="margin-top:0">` + groups[day].map(visitRow).join('') + '</div>';
+  $('list').innerHTML = h || `<div class="center muted" style="padding:48px 24px">${esc(t('noVisits'))}</div>`;
+}
+$('list').onclick = e => { const b = e.target.closest('[data-draft]'); if (!b) return; const d = drafts.get().find(x => x.id === b.dataset.draft); if (d) openConfirm(d); };
+async function refreshCounts() { if (!USER || USER.role !== 'worker') return;
+  try { const today = new Date().toDateString(); const s = await api('/api/visits'); $('count').textContent = s.filter(v => new Date(v.recorded_at * 1000).toDateString() === today).length; } catch (e) {} }
+
+// ---------- supervisor ----------
+async function renderTeam() {
+  try {
+    const [team, visits] = await Promise.all([api('/api/team'), api('/api/visits')]);
+    $('team').innerHTML = team.workers.length ? team.workers.map(w => `<div class="visit"><span><b>${esc(w.name)}</b><small>${esc(t('lastVisit'))}: ${w.last ? esc(dayName(w.last)) : esc(t('never'))} · ${esc(langInfo(w.lang).name)}</small></span><span class="count${w.month ? '' : ' zero'}" aria-label="${esc(t('visitsMonth'))}">${w.month}</span></div>`).join('')
+      : `<div class="visit"><span class="muted">${esc(t('noTeam'))}</span></div>`;
+    $('team-visits').innerHTML = visits.length ? visits.slice(0, 20).map(v => visitRow({ ...v, mother_name: null }).replace('</b>', `</b> <span class="muted" style="font-size:16px">· ${esc(v.worker)}</span>`)).join('')
+      : `<div class="visit"><span class="muted">${esc(t('noVisits'))}</span></div>`;
+  } catch (e) {}
+}
+
+// ---------- wiring + boot ----------
+$('b-mic').onclick = () => startRec(); $('b-next').onclick = () => show('s-home');
+$('b-stop').onclick = stopRec; $('b-cancel').onclick = () => { cancelled = true; stopRec(); };
+$('b-visits').onclick = async () => { await renderVisits(); show('s-visits'); };
+(async function boot() {
+  try { I18N = await (await fetch('/i18n.json')).json(); store.set('bd-i18n', I18N); } catch (e) {}
+  if (!I18N) { document.body.textContent = 'Please connect to the internet once to load Bol Didi.'; return; }
+  try { HEALTH = await (await fetch('/api/health')).json(); } catch (e) {}
+  $('demo-box').hidden = !HEALTH.demo_login; $$('.demo-banner').forEach(b => b.hidden = !HEALTH.mock);
+  try { const r = await fetch('/api/me'); if (r.ok) { USER = (await r.json()).user; LANG = USER.lang; store.set('bd-user', USER); store.set('bd-lang', LANG); } else if (r.status === 401) { USER = null; store.set('bd-user', null); } }
+  catch (e) { /* offline: keep the cached user so she can still record */ }
+  applyLang(); home(); drain();
+})();
+</script>
+</body>
+</html>

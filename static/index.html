@@ -1,296 +1,613 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B6B57">
-<title>बोल दीदी</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700;800&display=swap">
+<meta name="description" content="Bol Didi: anganwadi workers speak a child's visit in their own language, hear it read back, and save it. Seven Indian languages, works offline.">
+<meta name="bd-app" content="/app">
+<title>Bol Didi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Mukta:wght@400;500;700&family=Rozha+One&family=Hind:wght@400;600&family=Tiro+Devanagari+Hindi&family=Noto+Sans+Kannada:wght@400;700&family=Noto+Sans+Tamil:wght@400;700&family=Noto+Sans+Telugu:wght@400;700&family=Noto+Sans+Bengali:wght@400;700&display=swap">
 <style>
-:root{--bg:#F4F7F5;--card:#fff;--ink:#12211D;--muted:#4A5A55;--line:#D6DEDA;--green:#0B6B57;--green-d:#0B3F35;
---tint:#E3F1EC;--amber:#A84A00;--amber-d:#7A3600;--amber-t:#FFF1E0;--red:#B3261E;--red-d:#8C1D18;--red-t:#FCEEEC}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--ink);font-family:Mukta,system-ui,sans-serif;font-size:18px}
-button{font:inherit;cursor:pointer}
-.screen{display:none;min-height:100dvh;max-width:480px;margin:0 auto;flex-direction:column}
-.screen.on{display:flex}
-header{height:60px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;background:var(--card);border-bottom:1px solid var(--line)}
-.brand{font-size:24px;font-weight:800;color:var(--green)}
-.pill{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--tint);color:#084F40;font-size:15px;font-weight:600}
-.pill.off{background:var(--amber-t);color:var(--amber-d)}
-.grow{flex:1}
-.center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:0 24px;text-align:center}
-.mic{width:184px;height:184px;border-radius:50%;border:none;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 14px #CFE6DE}
-.big{font-size:44px;font-weight:800;line-height:1.1}
-.muted{color:var(--muted)}
-.card{margin:0 16px;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
-.btn{min-height:60px;border-radius:16px;border:2px solid var(--green);background:var(--card);color:var(--green);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 18px;width:100%}
-.btn.primary{background:var(--green);color:#fff;min-height:68px;font-size:25px;font-weight:800}
-.btn.amber{border-color:var(--amber);color:var(--amber-d)}
-.btn:disabled{background:#DCE3E0;border-color:#DCE3E0;color:var(--muted)}
-.foot{padding:14px 16px 22px;display:flex;flex-direction:column;gap:10px}
-/* recording */
-#s-rec{background:var(--green-d);color:#fff}
-#s-rec header{background:transparent;border:none}
-#s-rec .brand{color:#fff}
-.stop{width:132px;height:132px;border-radius:50%;border:none;background:#fff;color:var(--green-d);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px #1E5B4E}
-.bar{width:100%;height:8px;border-radius:4px;background:#1E5B4E;overflow:hidden}
-.bar i{display:block;height:8px;background:#fff;width:0}
-.dot{width:14px;height:14px;border-radius:50%;background:#FFB86B;animation:blink 1s infinite}
-@keyframes blink{50%{opacity:.25}}
-.ghost{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #9CCFC0;background:transparent;color:#fff;font-size:17px;font-weight:600}
-/* confirm */
-.say{margin:14px 16px 0;padding:14px 14px 14px 16px;border-radius:16px;background:var(--green);color:#fff;display:flex;gap:12px;align-items:flex-start}
-.say.bad{background:var(--card);color:var(--ink);border:2px solid var(--red)}
-.say .t{flex:1;font-size:19px;line-height:1.4;font-weight:500}
-.round{flex-shrink:0;width:52px;height:52px;border-radius:50%;border:2px solid var(--green);background:#fff;color:var(--green);display:flex;align-items:center;justify-content:center}
-.rows{margin:12px 16px 0;border-radius:16px;background:var(--card);border:1px solid var(--line);overflow:hidden}
-.row{min-height:52px;padding:6px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #E6ECE9;width:100%;background:none;border-left:none;border-right:none;border-top:none;text-align:left;color:inherit}
-.row:last-child{border-bottom:none}
-.row .k{font-size:16px;color:var(--muted)}
-.row{cursor:pointer}
-.row .v{font-size:20px;font-weight:700;text-align:right;background:none;border:none;padding:0;color:inherit;font-family:inherit}
-.row .v.empty{font-size:17px;font-weight:600;color:var(--muted)}
-.row.bad{background:var(--red-t);border-top:2px solid var(--red);border-bottom:2px solid var(--red)}
-.row.bad .k,.row.bad .v{color:var(--red-d);font-weight:700}
-.row input{font:inherit;font-size:20px;font-weight:700;width:60%;padding:6px 10px;border:2px solid var(--green);border-radius:10px;text-align:right}
-.chip{display:inline-block;padding:3px 10px;border-radius:8px;background:var(--tint);color:#084F40;font-size:17px;font-weight:700;margin-left:6px}
-.chip.pend{background:var(--amber-t);color:var(--amber-d);border:1px dashed var(--amber)}
-.hint{padding:8px 20px 0;font-size:15px;color:var(--muted)}
-/* visits */
-.banner{margin:14px 16px 0;padding:12px 14px;border-radius:14px;background:var(--amber-t);border:1px solid var(--amber);color:var(--amber-d)}
-.day{padding:16px 20px 6px;font-size:16px;font-weight:700;color:var(--muted)}
-.visit{min-height:72px;padding:8px 14px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #E6ECE9;width:100%;background:none;border-left:none;border-right:none;border-top:none;text-align:left;color:inherit}
-.visit:last-child{border-bottom:none}
-.visit b{font-size:20px}
-.visit small{display:block;font-size:16px;color:var(--muted)}
-.tick{width:40px;height:40px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.tick.wait{background:var(--amber-t);color:var(--amber-d);border:2px dashed var(--amber)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#busy{position:fixed;inset:0;background:rgba(11,63,53,.92);color:#fff;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:26px;font-weight:800;z-index:9}
-#busy.on{display:flex}
-#toast{position:fixed;left:16px;right:16px;bottom:18px;max-width:448px;margin:0 auto;padding:14px 16px;border-radius:14px;background:var(--ink);color:#fff;font-size:17px;display:none;z-index:10}
+/* Layout: a tilted 3D phone hero over generated waves, then four calm bands, with a glass palette lab docked bottom-right. */
+:root {
+  --bg-base: #F1F5F1; --surface: #FFFFFF; --ink: #10201B; --muted: #4B5C56; --line: #CFDAD4;
+  --accent: #0B6B57; --accent-2: #B97806; --accent-3: #7FC8B2; --on-accent: #F4FAF7;
+  --warn: #9A3B00; --warn-bg: #FFF0E0;
+  --bg: color-mix(in oklab, var(--accent) 6%, var(--bg-base));
+  --glass: color-mix(in oklab, var(--surface) 42%, transparent);
+  --glass-edge: color-mix(in oklab, #FFFFFF 70%, transparent);
+  --shadow: 0 18px 40px -18px color-mix(in oklab, var(--accent) 45%, #000);
+  --font-display: 'Baloo 2', 'Mukta', system-ui, sans-serif;
+  --font-body: 'Mukta', 'Hind', system-ui, sans-serif;
+  --step--1: 0.9rem; --step-0: 1.08rem; --step-1: 1.35rem; --step-2: 1.9rem; --step-3: clamp(2.4rem, 5vw, 3.6rem); --step-4: clamp(3.2rem, 8vw, 6rem);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg-base: #08130F; --surface: #13231D; --ink: #E7F1EC; --muted: #A2B8AF; --line: #24392F;
+  --accent: #3CC29B; --accent-2: #F2B53A; --accent-3: #2F7F6A; --on-accent: #06130E;
+  --warn: #FFB27A; --warn-bg: #3A2210;
+  --glass: color-mix(in oklab, var(--surface) 38%, transparent); --glass-edge: color-mix(in oklab, #FFFFFF 22%, transparent);
+  --shadow: 0 18px 40px -18px #000; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg-base: #08130F; --surface: #13231D; --ink: #E7F1EC; --muted: #A2B8AF; --line: #24392F;
+  --accent: #3CC29B; --accent-2: #F2B53A; --accent-3: #2F7F6A; --on-accent: #06130E;
+  --warn: #FFB27A; --warn-bg: #3A2210;
+  --glass: color-mix(in oklab, var(--surface) 38%, transparent); --glass-edge: color-mix(in oklab, #FFFFFF 22%, transparent);
+  --shadow: 0 18px 40px -18px #000; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+.langrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.langrow .lbl { font-size: .88rem; font-weight: 700; color: var(--muted); margin-right: 4px; }
+.lchip { padding: .45rem .85rem; border-radius: 999px; font-weight: 700; font-size: .98rem; color: var(--ink); font-family: 'Mukta', 'Noto Sans Kannada', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Bengali', system-ui, sans-serif; }
+.lchip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.chipbtn.solid { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.stack.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.layer .langs-line { font-family: 'Mukta', 'Noto Sans Kannada', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Bengali', system-ui, sans-serif; font-size: 1.1rem; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: var(--step-0); line-height: 1.55; overflow-x: hidden; transition: background-color .5s, color .5s; }
+a { color: var(--accent); }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.05; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 3px; border-radius: 8px; }
+.wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.eyebrow { font-size: var(--step--1); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+
+/* Liquid glass */
+.glass { position: relative; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+  border: 1px solid var(--glass-edge); border-radius: 22px; box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -10px 24px -18px color-mix(in oklab, var(--accent) 60%, transparent), var(--shadow); isolation: isolate; }
+.glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: linear-gradient(135deg, color-mix(in oklab, #fff 45%, transparent) 0%, transparent 38%, transparent 70%, color-mix(in oklab, #fff 18%, transparent) 100%); opacity: .55; }
+.liquid { -webkit-backdrop-filter: blur(14px) saturate(190%); backdrop-filter: url(#liquid) blur(14px) saturate(190%); }
+
+/* HERO */
+.hero { position: relative; overflow: hidden; margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 1.25rem); padding-bottom: 7rem; }
+.bgfx { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.bgfx svg { position: absolute; display: block; }
+.bgfx .waves { left: 0; bottom: 0; width: 100%; height: 46%; }
+.bgfx .blob { width: 620px; max-width: 90vw; aspect-ratio: 1; filter: blur(2px); }
+.bgfx .b1 { right: -120px; top: -120px; }
+.bgfx .b2 { left: -220px; top: 38%; width: 460px; opacity: .7; }
+.w1 { fill: color-mix(in oklab, var(--accent-3) 55%, var(--bg)); }
+.w2 { fill: color-mix(in oklab, var(--accent) 38%, var(--bg)); }
+.w3 { fill: color-mix(in oklab, var(--accent) 70%, var(--bg)); }
+.w4 { fill: var(--accent); }
+.bl1 { fill: color-mix(in oklab, var(--accent-3) 70%, transparent); }
+.bl2 { fill: color-mix(in oklab, var(--accent-2) 45%, transparent); }
+nav { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: .6rem; }
+.logo { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; color: var(--ink); text-decoration: none; }
+.logo .mark { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); }
+.navlinks { display: flex; gap: 8px; flex-wrap: wrap; }
+.chipbtn { display: inline-flex; align-items: center; gap: 8px; padding: .5rem .95rem; border-radius: 999px; font-weight: 600; font-size: .95rem; text-decoration: none; color: var(--ink); border: 1px solid var(--glass-edge); }
+.hero-grid { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 2rem; align-items: center; padding-top: 2.5rem; }
+.hero-copy { display: flex; flex-direction: column; gap: 1.3rem; min-width: 0; }
+.pill { align-self: flex-start; display: inline-flex; gap: 8px; align-items: center; padding: .4rem .9rem; border-radius: 999px; font-size: .92rem; font-weight: 600; }
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-2); }
+h1.big { font-size: var(--step-4); font-weight: 800; letter-spacing: -.01em; }
+h1.big .hi { display: block; color: var(--accent); }
+h1.big .en { display: block; font-size: .5em; font-weight: 700; color: var(--ink); margin-top: .3em; line-height: 1.1; }
+.word { display: inline-block; white-space: pre; }
+.lede { font-size: var(--step-1); color: var(--muted); max-width: 36ch; line-height: 1.45; }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-flex; align-items: center; gap: 10px; padding: .9rem 1.4rem; border-radius: 16px; border: none; font-weight: 700; font-size: 1.08rem; text-decoration: none; }
+.btn.primary { background: var(--accent); color: var(--on-accent); box-shadow: 0 10px 24px -10px var(--accent); }
+.btn.ghost { color: var(--ink); }
+.btn:hover { transform: translateY(-1px); }
+
+/* 3D stage */
+.stage { position: relative; perspective: 1400px; height: 640px; display: grid; place-items: center; }
+.rig { position: relative; transform-style: preserve-3d; transform: rotateY(-18deg) rotateX(8deg); will-change: transform; }
+.phone { position: relative; width: 300px; height: 610px; border-radius: 46px; padding: 12px; background: linear-gradient(160deg, #1B2A25, #0A1411); box-shadow: 0 40px 80px -30px rgba(0,0,0,.55), inset 0 0 0 2px #2C3E37; transform-style: preserve-3d; }
+.phone::after { content: ""; position: absolute; inset: 0; border-radius: 46px; background: #050B09; transform: translateZ(-16px); }
+.screen { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #F4F7F5; color: #12211D; font-family: 'Mukta', 'Noto Sans Kannada', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Bengali', system-ui, sans-serif; transform: translateZ(1px); }
+.notch { position: absolute; top: 8px; left: 50%; width: 92px; height: 24px; margin-left: -46px; border-radius: 14px; background: #0A1411; z-index: 5; }
+.scr { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.scr[hidden] { display: none !important; }
+.appbar { height: 64px; padding: 26px 16px 0; display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid #D6DEDA; font-size: 13px; }
+.appbar b { font-size: 18px; color: #0B6B57; font-weight: 800; }
+.say { margin: 10px 10px 0; padding: 10px 12px; border-radius: 14px; background: #0B6B57; color: #fff; font-size: 13px; line-height: 1.35; }
+.say b { display: block; font-size: 15px; margin-top: 2px; }
+.rows { margin: 8px 10px 0; border-radius: 14px; background: #fff; border: 1px solid #D6DEDA; overflow: hidden; }
+.r { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 12px; border-bottom: 1px solid #E6ECE9; font-size: 12px; color: #4A5A55; min-height: 36px; }
+.r:last-child { border-bottom: none; }
+.r .v { font-size: 15px; font-weight: 700; color: #12211D; }
+.tag { display: inline-block; padding: 1px 7px; border-radius: 6px; background: #E3F1EC; color: #084F40; font-weight: 700; font-size: 12px; margin-left: 4px; }
+.tag.p { background: #FFF1E0; color: #7A3600; border: 1px dashed #A84A00; }
+.appbtns { margin-top: auto; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
+.ab { height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; }
+.ab.yes { background: #0B6B57; color: #fff; }
+.ab.again { border: 2px solid #A84A00; color: #7A3600; background: #fff; font-size: 14px; height: 38px; }
+.rec { background: #0B3F35; color: #fff; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; }
+.rec .t1 { font-size: 26px; font-weight: 800; }
+.bars { display: flex; gap: 5px; align-items: center; height: 70px; }
+.bars i { width: 6px; border-radius: 3px; background: #fff; height: 20px; }
+.transcript { font-size: 14px; line-height: 1.45; color: #CFE6DE; min-height: 84px; max-width: 240px; }
+.saved { align-items: center; justify-content: center; gap: 14px; background: #F4F7F5; text-align: center; }
+.tick { width: 96px; height: 96px; border-radius: 50%; background: #0B6B57; color: #fff; display: grid; place-items: center; }
+.floater { position: absolute; padding: .55rem .85rem; font-size: .9rem; font-weight: 600; color: var(--ink); white-space: nowrap; display: flex; align-items: center; gap: 8px; border-radius: 16px; }
+.floater small { display: block; font-weight: 500; color: var(--muted); font-size: .78rem; }
+.f1 { left: -170px; top: 70px; transform: translateZ(120px); }
+.f2 { right: -150px; top: 210px; transform: translateZ(170px); }
+.f3 { left: -130px; bottom: 120px; transform: translateZ(90px); }
+.f4 { right: -120px; bottom: 40px; transform: translateZ(140px); }
+.ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); flex-shrink: 0; }
+.ico.amber { background: var(--accent-2); color: #1E1300; }
+
+.steps { position: relative; z-index: 2; margin-top: 2.6rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 10px; }
+.step { padding: .7rem .8rem; border-radius: 14px; display: flex; flex-direction: column; gap: 2px; transition: background-color .3s, color .3s; min-width: 0; }
+.step .n { font-size: .8rem; font-weight: 700; color: var(--muted); letter-spacing: .08em; }
+.step b { font-family: var(--font-display); font-size: 1.15rem; }
+.step span { font-size: .88rem; color: var(--muted); }
+.step.on { background: var(--accent); color: var(--on-accent); }
+.step.on .n, .step.on span { color: color-mix(in oklab, var(--on-accent) 80%, transparent); }
+
+/* Sections */
+section.band { padding-block: 5.5rem; position: relative; }
+.head { display: flex; flex-direction: column; gap: .7rem; max-width: 760px; margin-bottom: 2.5rem; }
+.head h2 { font-size: var(--step-3); font-weight: 800; }
+.head p { color: var(--muted); font-size: var(--step-1); max-width: 56ch; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.stat { padding: 1.6rem 1.4rem; display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+.stat .num { font-family: var(--font-display); font-weight: 800; font-size: clamp(2.4rem, 4.4vw, 3.4rem); color: var(--accent); line-height: 1; font-variant-numeric: tabular-nums; }
+.stat .unit { font-size: .5em; margin-left: .15em; }
+.stat p { color: var(--muted); }
+.src { margin-top: 1rem; font-size: var(--step--1); color: var(--muted); }
+
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card { padding: 1.4rem; display: flex; flex-direction: column; gap: .7rem; overflow: hidden; min-width: 0; transform-style: preserve-3d; transition: transform .25s ease-out; }
+.card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--accent-3) 55%, transparent), transparent 70%); }
+.card:hover::after { opacity: 1; }
+.card h3 { font-size: 1.35rem; font-weight: 700; }
+.card .hindi { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; padding: .55rem .8rem; border-radius: 12px; background: color-mix(in oklab, var(--accent) 12%, transparent); color: var(--ink); }
+.card.warn .hindi { background: var(--warn-bg); color: var(--warn); }
+.card p { color: var(--muted); }
+
+.stack { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.layer { padding: 1.3rem; display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+.layer .k { font-size: .82rem; font-weight: 700; letter-spacing: .1em; color: var(--accent); text-transform: uppercase; }
+.layer b { font-family: var(--font-display); font-size: 1.3rem; }
+.layer p { color: var(--muted); font-size: .98rem; }
+
+.outro { position: relative; overflow: hidden; padding-block: 7rem 5rem; text-align: left; }
+.outro .waves { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform: scaleY(-1); pointer-events: none; }
+.outro .inner { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 1.4rem; }
+.outro h2 { font-size: var(--step-4); font-weight: 800; max-width: 14ch; }
+.outro h2 em { font-style: normal; color: var(--accent); }
+footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
+
+/* Realtime colors lab */
+.lab-toggle { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; align-items: center; gap: 8px; padding: .75rem 1.1rem; border-radius: 999px; font-weight: 700; }
+.lab { position: fixed; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(78px + env(safe-area-inset-bottom, 0px)); z-index: 30; width: min(360px, calc(100vw - 32px)); max-height: min(72vh, 620px); overflow: auto; padding: 1.1rem; display: flex; flex-direction: column; gap: 1rem; }
+.lab[hidden] { display: none !important; }
+.lab.glass { background: color-mix(in oklab, var(--surface) 90%, transparent); }
+.lab h3 { font-size: 1.2rem; }
+.lab .lbl { font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt { display: inline-flex; align-items: center; gap: 8px; padding: .45rem .7rem; border-radius: 12px; border: 1px solid var(--line); background: color-mix(in oklab, var(--surface) 70%, transparent); font-size: .9rem; font-weight: 600; }
+.opt[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+.sw { display: inline-flex; }
+.sw i { width: 14px; height: 14px; border-radius: 50%; margin-left: -4px; border: 2px solid var(--surface); }
+.sw i:first-child { margin-left: 0; }
+.tokens { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.tok { display: flex; flex-direction: column; gap: 4px; font-size: .7rem; color: var(--muted); min-width: 0; }
+.tok i { height: 34px; border-radius: 10px; border: 1px solid var(--line); }
+.tok code { font-size: .68rem; overflow: hidden; text-overflow: ellipsis; }
+.row2 { display: flex; gap: 8px; flex-wrap: wrap; }
+.note { font-size: .82rem; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .stage { height: 600px; }
+  .stats, .stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stack.three { grid-template-columns: minmax(0, 1fr); }
+  .steps { grid-template-columns: repeat(5, minmax(120px, 1fr)); overflow-x: auto; }
+}
+@media (max-width: 560px) {
+  .stage { height: 560px; }
+  .rig { transform: scale(.86) rotateY(-10deg) rotateX(6deg); }
+  .f1, .f3 { left: -40px; } .f2, .f4 { right: -36px; }
+  .cards, .stats, .stack { grid-template-columns: minmax(0, 1fr); }
+  .navlinks .hide-sm { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .bgfx animate { display: none; } }
 </style>
+
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="liquid" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="n"></feTurbulence>
+    <feGaussianBlur in="n" stdDeviation="2" result="nb"></feGaussianBlur>
+    <feDisplacementMap in="SourceGraphic" in2="nb" scale="38" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+  </filter>
+</svg>
 
-<!-- 1. RECORD -->
-<section class="screen on" id="s-home">
-  <header><div class="brand">बोल दीदी</div><div class="pill" id="net"></div></header>
-  <div id="demo" class="banner" style="display:none;font-size:15px;line-height:1.35"><b>Demo mode</b> (no API key): each recording returns one of three sample visits, including a missing weight and a misheard weight. Add SARVAM_API_KEY to use your real voice.</div>
-  <div class="grow center">
-    <button class="mic" id="b-mic" aria-label="बोलना शुरू करें">
-      <svg aria-hidden="true" width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg>
-    </button>
-    <div class="big" style="margin-top:12px">बोलिए</div>
-    <div class="muted" style="font-size:19px;line-height:1.4">बच्चे का नाम, उम्र, वज़न और टीके एक साथ बोलें</div>
+<header class="hero" id="top">
+  <div class="bgfx" id="bgfx" aria-hidden="true"></div>
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="#top"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></span>बोल दीदी</a>
+      <div class="navlinks">
+        <a class="chipbtn glass hide-sm" href="#how">How it works</a>
+        <a class="chipbtn glass hide-sm" href="#wrong">When things go wrong</a>
+        <a class="chipbtn glass hide-sm" href="https://github.com/Jakmaroli/bol-didi">GitHub</a>
+        <a class="chipbtn solid app-link" href="/app">Open the app</a>
+      </div>
+    </nav>
+
+    <div class="hero-grid">
+      <div class="hero-copy">
+        <span class="pill glass"><span class="dot"></span>India Runs on Voice · Healthcare access</span>
+        <h1 class="big" id="headline"><span class="hi">बोलिए।</span><span class="en">Speak the visit. Skip the typing.</span></h1>
+        <p class="lede">A voice-first record keeper for India’s 14 lakh anganwadi workers. She says one sentence in her own language, hears it read back, and taps yes.</p>
+        <div class="ctas">
+          <button class="btn primary" id="play" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Play a visit</button>
+          <a class="btn ghost glass app-link" href="/app">Open the app</a>
+        </div>
+        <div class="langrow" id="langrow"><span class="lbl">Try it in</span></div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="rig" id="rig">
+          <div class="phone">
+            <div class="screen">
+              <div class="notch"></div>
+              <!-- recording -->
+              <div class="scr rec" id="scr-rec" hidden>
+                <div style="font-size:14px;color:#CFE6DE;font-weight:600">● <span id="p-recording">रिकॉर्ड हो रहा है</span></div>
+                <div class="t1" id="p-listening">सुन रही हूँ…</div>
+                <div class="bars" id="bars"></div>
+                <div class="transcript" id="transcript"></div>
+              </div>
+              <!-- confirm (resting state) -->
+              <div class="scr" id="scr-confirm">
+                <div class="appbar"><b>बोल दीदी</b><span id="p-check">जाँच लीजिए</span></div>
+                <div class="say" id="say">प्रिया, माँ सुनीता, 18 महीने, 7.2 किलो, 74 सेंटीमीटर। BCG और OPV हो गई। Pentavalent बाकी।<b>क्या यह सही है?</b></div>
+                <div class="rows" id="rows">
+                  <div class="r"><span>माँ का नाम</span><span class="v">सुनीता</span></div>
+                  <div class="r"><span>बच्चे का नाम</span><span class="v">प्रिया</span></div>
+                  <div class="r"><span>उम्र</span><span class="v">18 महीने</span></div>
+                  <div class="r"><span>वज़न</span><span class="v">7.2 किलो</span></div>
+                  <div class="r"><span>लंबाई</span><span class="v">74 सेमी</span></div>
+                  <div class="r"><span>टीके लगे</span><span class="v"><span class="tag">BCG</span><span class="tag">OPV</span></span></div>
+                  <div class="r"><span>टीके बाकी</span><span class="v"><span class="tag p">Pentavalent</span></span></div>
+                </div>
+                <div class="appbtns"><div class="ab yes" id="yesbtn">✓ हाँ, सही है</div><div class="ab again" id="p-again">फिर से बोलें</div></div>
+              </div>
+              <!-- saved -->
+              <div class="scr saved" id="scr-saved" hidden>
+                <div class="tick"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+                <div style="font-size:26px;font-weight:800" id="p-saved">सेव हो गया</div>
+                <div style="font-size:14px;color:#4A5A55" id="p-today">आज की विज़िट: 4</div>
+              </div>
+            </div>
+          </div>
+          <div class="floater glass f1"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12h3l3-7 4 14 3-7h3"/></svg></span><span>codemix<small>her language + English terms</small></span></div>
+          <div class="floater glass f2"><span class="ico amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg></span><span>keyterms<small>BCG · OPV · Pentavalent</small></span></div>
+          <div class="floater glass f3"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>7.2 किलो<small>range-checked</small></span></div>
+          <div class="floater glass f4"><span class="ico amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M3 3l18 18"/></svg></span><span>No signal?<small>जब सिग्नल आएगा, भेज देंगे</small></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="steps glass" id="steps" aria-label="The voice flow">
+      <div class="step" data-s="0"><span class="n">STEP 1</span><b>बोलिए</b><span>She speaks the visit</span></div>
+      <div class="step" data-s="1"><span class="n">STEP 2</span><b>सुनना</b><span>Saaras v4 transcribes</span></div>
+      <div class="step" data-s="2"><span class="n">STEP 3</span><b>भरना</b><span>8 fields, never guessed</span></div>
+      <div class="step" data-s="3"><span class="n">STEP 4</span><b>सुनाना</b><span>Bulbul reads it back</span></div>
+      <div class="step on" data-s="4"><span class="n">STEP 5</span><b>हाँ</b><span>Saved to the register</span></div>
+    </div>
   </div>
-  <div class="card"><div class="muted" style="font-size:14px;font-weight:700">जैसे</div>
-    <div style="font-size:17px;line-height:1.45">“सुनीता की बेटी प्रिया, 18 महीने, 7.2 किलो, BCG और OPV हो गई, Pentavalent बाकी है।”</div></div>
-  <div class="foot"><button class="btn" id="b-visits" style="justify-content:space-between"><span>आज की विज़िट</span><span id="count" class="chip" style="background:var(--green);color:#fff">0</span></button></div>
-</section>
+</header>
 
-<!-- 2. RECORDING -->
-<section class="screen" id="s-rec">
-  <header><div class="brand">बोल दीदी</div><button class="ghost" id="b-cancel">रद्द करें</button></header>
-  <div class="grow center">
-    <div style="display:flex;align-items:center;gap:10px;font-size:20px;font-weight:600;color:#CFE6DE"><span class="dot"></span><span>रिकॉर्ड हो रहा है</span></div>
-    <div class="big" id="rec-title">सुन रही हूँ…</div>
-    <div style="font-size:30px;font-weight:700"><span id="rec-t">0:00</span> <span style="font-size:20px;font-weight:500;color:#CFE6DE">/ 0:30</span></div>
-    <div class="bar"><i id="rec-bar"></i></div>
-    <div style="font-size:16px;color:#CFE6DE">एक बार में एक बच्चा, 30 सेकंड तक</div>
+<main>
+  <section class="band" id="why">
+    <div class="wrap">
+      <div class="head reveal">
+        <span class="eyebrow">Why it matters</span>
+        <h2>An hour a day goes into typing what she already said</h2>
+        <p>She weighs the child and tells the mother the result out loud. Then she types it into an English-first app, and writes it again in a paper register.</p>
+      </div>
+      <div class="stats">
+        <div class="stat glass reveal"><div class="num" data-to="14" data-fmt="int">14<span class="unit">lakh</span></div><p>anganwadi workers across India</p></div>
+        <div class="stat glass reveal"><div class="num" data-to="64" data-fmt="int">64<span class="unit">min</span></div><p>a day on record-keeping, per a time study in Madhya Pradesh</p></div>
+        <div class="stat glass reveal"><div class="num" data-to="15" data-fmt="int">~15<span class="unit">lakh hrs</span></div><p>every day nationwide (14 lakh × 64 min, our arithmetic)</p></div>
+        <div class="stat glass reveal"><div class="num" data-to="0.5" data-fmt="rs">₹0.50</div><p>estimated per record at Sarvam’s pay-as-you-go prices</p></div>
+      </div>
+      <p class="src">Sources: Ministry of Women and Child Development figures; time-use study of anganwadi workers (BMC); Sarvam pricing page, 27 Nov 2026.</p>
+    </div>
+  </section>
+
+  <section class="band" id="how">
+    <div class="wrap">
+      <div class="head reveal">
+        <span class="eyebrow">How it works</span>
+        <h2>One sentence in, one checked record out</h2>
+        <p>Every layer is replaceable. The app starts with no API key, in a demo mode that walks through each recovery path.</p>
+      </div>
+      <div class="stack">
+        <div class="layer glass reveal"><span class="k">Hear</span><b>Sarvam Saaras v4</b><p>Codemix mode keeps “BCG” and “OPV” in Latin inside a Hindi transcript. A keyterm list protects medical words.</p></div>
+        <div class="layer glass reveal"><span class="k">Fill</span><b>LLM in JSON mode</b><p>Eight fixed fields. Anything she didn’t say stays empty, so nothing is invented.</p></div>
+        <div class="layer glass reveal"><span class="k">Check</span><b>Rules, then her ears</b><p>Missing names and misheard weights are caught; the Hindi read-back catches the rest.</p></div>
+        <div class="layer glass reveal"><span class="k">Keep</span><b>Offline queue, printed register</b><p>Recordings wait for signal. Month end prints the register supervisors already audit.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="who">
+    <div class="wrap">
+      <div class="head reveal">
+        <span class="eyebrow">Who signs in</span>
+        <h2>One app for the worker, one view for her supervisor</h2>
+        <p>Login is a mobile number and a 4-digit PIN. No SMS code, no email, no English to type.</p>
+      </div>
+      <div class="stack three">
+        <div class="layer glass reveal"><span class="k">Worker</span><b>Speaks, checks, saves</b><p>Her visits stay under her own login. Recordings wait on the phone when there is no signal.</p></div>
+        <div class="layer glass reveal"><span class="k">Supervisor</span><b>Sees the whole centre</b><p>Each worker’s visits this month, the latest records, and one printed register for the centre.</p></div>
+        <div class="layer glass reveal"><span class="k">7 languages</span><b class="langs-line">हिंदी · ಕನ್ನಡ · தமிழ் · తెలుగు · मराठी · বাংলা · English</b><p>Screens, spoken prompts and the read-back switch with one tap. Vaccine names stay as she says them.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="wrong">
+    <div class="wrap">
+      <div class="head reveal">
+        <span class="eyebrow">When things go wrong</span>
+        <h2>Every failure ends in a spoken prompt</h2>
+        <p>The worker is never left at an error screen. Bol Didi tells her, in Hindi, what to say next.</p>
+      </div>
+      <div class="cards" id="cards">
+        <div class="card glass warn"><h3>Noise, unclear audio</h3><p class="hindi">“आपकी आवाज़ साफ़ नहीं आई, कृपया शांत जगह में फिर से बोलें।”</p><p>The clip is kept, so nothing she said is lost.</p></div>
+        <div class="card glass warn"><h3>Weight not said</h3><p class="hindi">“वज़न नहीं मिला। कृपया सिर्फ़ वज़न बोलें।”</p><p>The row turns red and हाँ stays locked until it is filled.</p></div>
+        <div class="card glass warn"><h3>72 kilo for 7.2</h3><p class="hindi">“वज़न 72 सुना। क्या यह सही है?”</p><p>A range check catches the slip and asks again.</p></div>
+        <div class="card glass"><h3>Hindi with English terms</h3><p class="hindi">“BCG और OPV हो गई”</p><p>“बीसीजी” and “BCG” land on the same vaccine.</p></div>
+        <div class="card glass"><h3>No signal</h3><p class="hindi">“जब सिग्नल आएगा, भेज देंगे।”</p><p>Saved on the phone, sent later, then waits for her review.</p></div>
+        <div class="card glass"><h3>Still not right</h3><p class="hindi">उस लाइन को छूकर ठीक करें</p><p>Any row can be fixed by keyboard before saving.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="outro" id="outro">
+    <div class="waves" id="outro-waves" aria-hidden="true"></div>
+    <div class="wrap inner">
+      <span class="eyebrow">Bol Didi</span>
+      <h2>She already says it out loud. <em>Now that is the record.</em></h2>
+      <div class="ctas"><a class="btn primary app-link" href="/app">Open the app</a><a class="btn ghost glass" href="https://github.com/Jakmaroli/bol-didi">Code on GitHub</a></div>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">Prototype by Janaki Abhaya Kumar, NIE Mysuru · Built for India Runs on Voice (Scaler × Wispr Flow) · The phone demo on this page uses sample data</div></footer>
+
+<button class="lab-toggle glass liquid" id="labBtn" type="button" aria-expanded="false" aria-controls="lab">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.4" fill="currentColor"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="10" r="1.4" fill="currentColor"/><path d="M12 21a2.5 2.5 0 0 1 0-5h2"/></svg>
+  Try colours &amp; fonts
+</button>
+<div class="lab glass" id="lab" hidden role="dialog" aria-label="Palette and font lab">
+  <h3>Palette lab</h3>
+  <p class="note">Try a palette and a font pair on this real page before building with it.</p>
+  <div><div class="lbl">Palette</div><div class="opts" id="palettes"></div></div>
+  <div><div class="lbl">Fonts</div><div class="opts" id="fonts"></div></div>
+  <div><div class="lbl">Theme</div><div class="opts" id="themes"></div></div>
+  <div><div class="lbl">Current tokens</div><div class="tokens" id="tokens"></div></div>
+  <div class="row2">
+    <button class="opt" id="rand" type="button">Random palette</button>
+    <button class="opt" id="regen" type="button">New background</button>
+    <button class="opt" id="copy" type="button">Copy CSS</button>
   </div>
-  <div class="center" style="padding-bottom:32px;gap:14px">
-    <button class="stop" id="b-stop" aria-label="रिकॉर्डिंग रोकें"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="3"/></svg></button>
-    <div style="font-size:26px;font-weight:800">बस, हो गया</div>
-  </div>
-</section>
+  <p class="note" id="copied" aria-live="polite"></p>
+</div>
 
-<!-- 3. CONFIRM (also the missing-field state) -->
-<section class="screen" id="s-confirm">
-  <header><div class="brand">बोल दीदी</div><div class="muted" style="font-size:16px;font-weight:600">जाँच लीजिए</div></header>
-  <div class="say" id="say"><div class="t" id="say-t"></div>
-    <button class="round" id="b-replay" aria-label="फिर से सुनें"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button></div>
-  <div class="rows" id="rows"></div>
-  <div class="hint">कुछ गलत है? उस लाइन को छूकर ठीक करें</div>
-  <div class="grow"></div>
-  <div class="foot">
-    <button class="btn primary" id="b-fix" style="display:none"></button>
-    <button class="btn primary" id="b-yes">✓ हाँ, सही है</button>
-    <button class="btn amber" id="b-again">फिर से बोलें</button>
-  </div>
-</section>
-
-<!-- 4. VISITS -->
-<section class="screen" id="s-visits">
-  <header><div class="brand">बोल दीदी</div><div class="muted" style="font-size:16px;font-weight:600">विज़िट</div></header>
-  <div class="banner" id="q-banner" style="display:none"></div>
-  <div id="list"></div>
-  <div class="grow"></div>
-  <div class="foot">
-    <div class="two"><button class="btn" id="b-pdf">महीने का PDF</button><button class="btn" id="b-csv">CSV निकालें</button></div>
-    <button class="btn primary" id="b-next">अगला बच्चा बोलें</button>
-  </div>
-</section>
-
-<div id="busy"><div class="dot" style="width:22px;height:22px"></div><div id="busy-t">लिख रही हूँ…</div></div>
-<div id="toast"></div>
-<audio id="player"></audio>
-
+<script src="https://cdn.jsdelivr.net/npm/motion@11.11.17/dist/motion.js"></script>
 <script>
-// ---------- small helpers ----------
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const show = id => { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); window.scrollTo(0, 0); };
-const busy = (on, t) => { $('busy').classList.toggle('on', on); if (t) $('busy-t').textContent = t; };
-let toastT; const toast = m => { $('toast').textContent = m; $('toast').style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => $('toast').style.display = 'none', 4000); };
+(() => {
+  const M = window.Motion || null;
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const root = document.documentElement;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 
-// ---------- DOMAIN: labels for the record (change these for a different problem) ----------
-const FIELDS = [
-  ['mother_name', 'माँ का नाम'], ['child_name', 'बच्चे का नाम'], ['age_months', 'उम्र', 'महीने'],
-  ['weight_kg', 'वज़न', 'किलो'], ['height_cm', 'लंबाई', 'सेमी'], ['vaccines_done', 'टीके लगे'],
-  ['vaccines_pending', 'टीके बाकी'], ['nutrition_status', 'पोषण स्थिति'],
-];
-const REQUIRED = ['child_name', 'weight_kg'];
-const LISTS = ['vaccines_done', 'vaccines_pending'], NUMS = ['age_months', 'weight_kg', 'height_cm'];
-const label = f => FIELDS.find(x => x[0] === f)[1];
-
-// ---------- offline queue (IndexedDB) + drafts waiting for her "Haan" (localStorage) ----------
-const idb = new Promise((res, rej) => { const r = indexedDB.open('boldidi', 1);
-  r.onupgradeneeded = () => r.result.createObjectStore('queue', { keyPath: 'id' });
-  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-const qtx = async (mode, fn) => { const db = await idb; return new Promise((res, rej) => { const st = db.transaction('queue', mode).objectStore('queue'); const rq = fn(st); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); };
-const qAdd = blob => qtx('readwrite', s => s.put({ id: Date.now() + '', blob, at: Date.now() / 1000 }));
-const qAll = () => qtx('readonly', s => s.getAll());
-const qDel = id => qtx('readwrite', s => s.delete(id));
-const drafts = { get: () => JSON.parse(localStorage.getItem('drafts') || '[]'), set: d => localStorage.setItem('drafts', JSON.stringify(d)) };
-
-// ---------- network ----------
-const post = async (url, blob, extra = {}) => { const fd = new FormData(); fd.append('file', blob, 'clip.webm');
-  for (const k in extra) fd.append(k, extra[k]);
-  const r = await fetch(url, { method: 'POST', body: fd }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.status); return r.json(); };
-let draining = false;
-async function drain() {            // send queued clips once signal is back
-  if (draining || !navigator.onLine) return; draining = true;
-  try { for (const item of await qAll()) {
-      const res = await post('/api/visits', item.blob, { recorded_at: item.at });
-      await qDel(item.id);
-      if (!res.unclear) { const d = drafts.get(); d.push({ ...res, audio_b64: '' }); drafts.set(d); }
-      toast(res.unclear ? 'एक रिकॉर्डिंग साफ़ नहीं थी, फिर से बोलें' : 'एक विज़िट तैयार है, जाँच लीजिए');
-  } } catch (e) { /* still offline or server down: keep the queue */ }
-  draining = false; refreshCounts(); if ($('s-visits').classList.contains('on')) renderVisits();
-}
-function netPill() { const on = navigator.onLine; $('net').className = 'pill' + (on ? '' : ' off'); $('net').textContent = on ? 'सिग्नल ठीक है' : 'सिग्नल नहीं है'; }
-addEventListener('online', () => { netPill(); drain(); }); addEventListener('offline', netPill);
-
-// ---------- recording ----------
-let rec, chunks, stream, tick, t0, fieldMode = null, cancelled = false;
-async function startRec(field = null) {
-  fieldMode = field; cancelled = false;
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch (e) { toast('माइक की अनुमति दीजिए'); return; }
-  chunks = []; rec = new MediaRecorder(stream);
-  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
-  rec.onstop = onStop; rec.start();
-  $('rec-title').textContent = field ? `सिर्फ़ ${label(field)} बोलें` : 'सुन रही हूँ…';
-  t0 = Date.now(); show('s-rec');
-  tick = setInterval(() => { const s = (Date.now() - t0) / 1000;
-    $('rec-t').textContent = '0:' + String(Math.floor(s)).padStart(2, '0'); $('rec-bar').style.width = Math.min(100, s / 30 * 100) + '%';
-    if (s >= 30) stopRec(); }, 200);
-}
-function stopRec() { clearInterval(tick); if (rec && rec.state !== 'inactive') rec.stop(); stream && stream.getTracks().forEach(t => t.stop()); }
-async function onStop() {
-  if (cancelled) { show(fieldMode ? 's-confirm' : 's-home'); return; }
-  const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
-  if (fieldMode) {                                  // she re-spoke one field
-    busy(true, 'लिख रही हूँ…');
-    try { openConfirm(await post(`/api/visits/${cur.id}/field`, blob, { field: fieldMode })); }
-    catch (e) { toast('नहीं हो पाया, फिर से कोशिश करें'); show('s-confirm'); }
-    busy(false); return;
+  /* ---------- Generated backgrounds (waves + morphing blobs) ---------- */
+  let rnd = Math.random;
+  const r = (a, b) => a + rnd() * (b - a);
+  function wavePath(w, h, base, amp, n) {
+    const pts = []; for (let i = 0; i <= n; i++) pts.push([i * w / n, base + r(-amp, amp)]);
+    let d = `M0 ${h} L0 ${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < n; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], mx = (x0 + x1) / 2; d += ` C${mx.toFixed(1)} ${y0.toFixed(1)} ${mx.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
+    return d + ` L${w} ${h} Z`;
   }
-  if (!navigator.onLine) return queueIt(blob);
-  busy(true, 'लिख रही हूँ…');
-  try { const res = await post('/api/visits', blob, { recorded_at: Date.now() / 1000 }); busy(false);
-    if (res.unclear) { speak(res); toast(res.say); show('s-home'); } else openConfirm(res);
-  } catch (e) { busy(false); queueIt(blob); }
-}
-async function queueIt(blob) { await qAdd(blob); toast('जब सिग्नल आएगा, भेज देंगे'); refreshCounts(); renderVisits(); show('s-visits'); }
+  function wavesSVG() {
+    const w = 1440, h = 320, cls = ['w1', 'w2', 'w3', 'w4'];
+    return `<svg class="waves" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${cls.map((c, i) => `<path class="${c}" d="${wavePath(w, h, 60 + i * 62, 34, 6)}"/>`).join('')}</svg>`;
+  }
+  function blobPath(cx, cy, rad, n) {
+    const p = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, rr = rad * r(.72, 1.06); p.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
+    let d = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+    for (let i = 0; i < n; i++) { const p0 = p[(i - 1 + n) % n], p1 = p[i], p2 = p[(i + 1) % n], p3 = p[(i + 2) % n];
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`; }
+    return d + 'Z';
+  }
+  function blobSVG(cls, fill) {
+    const a = blobPath(300, 300, 240, 8), b = blobPath(300, 300, 240, 8), c = blobPath(300, 300, 240, 8);
+    const anim = RM ? '' : `<animate attributeName="d" dur="${r(14, 20).toFixed(1)}s" repeatCount="indefinite" values="${a};${b};${c};${a}" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1"/>`;
+    return `<svg class="blob ${cls}" viewBox="0 0 600 600"><path class="${fill}" d="${a}">${anim}</path></svg>`;
+  }
+  function paintBackgrounds() {
+    $('#bgfx').innerHTML = blobSVG('b1', 'bl1') + blobSVG('b2', 'bl2') + wavesSVG();
+    $('#outro-waves').innerHTML = wavesSVG();
+    if (M && !RM) M.animate('#bgfx svg', { opacity: [0, 1] }, { duration: .8 });
+  }
+  paintBackgrounds();
 
-// ---------- read-back + confirm ----------
-let cur = null;
-function speak(res) {
-  const p = $('player'); speechSynthesis.cancel();
-  if (res.audio_b64) { p.src = 'data:audio/wav;base64,' + res.audio_b64; p.play().catch(() => {}); }
-  else if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(res.say); u.lang = 'hi-IN'; speechSynthesis.speak(u); } // fallback voice (mock mode / TTS down)
-}
-const missing = r => REQUIRED.filter(f => r[f] === null || r[f] === '' || r[f] === undefined);
-function openConfirm(res) { cur = res; renderConfirm(); show('s-confirm'); speak(res); }
-function fmt(f, v, unit) {
-  if (LISTS.includes(f)) return v.length ? v.map(x => `<span class="chip${f === 'vaccines_pending' ? ' pend' : ''}">${esc(x)}</span>`).join('') : null;
-  return v === null || v === '' || v === undefined ? null : esc(v) + (unit ? ' ' + unit : '');
-}
-function renderConfirm() {
-  const r = cur.record, bad = new Set((cur.issues || []).map(i => i.field)); missing(r).forEach(f => bad.add(f));
-  $('rows').innerHTML = FIELDS.map(([f, name, unit]) => { const v = fmt(f, r[f], unit);
-    return `<div class="row${bad.has(f) ? ' bad' : ''}" data-f="${f}"><span class="k">${name}</span><button class="v${v ? '' : ' empty'}" aria-label="${name} ठीक करें">${v || (bad.has(f) ? 'खाली है' : 'नहीं बोला गया')}</button></div>`; }).join('');
-  const first = [...bad][0], isBad = !!first;
-  $('say').className = 'say' + (isBad ? ' bad' : ''); $('say-t').textContent = cur.say;
-  $('b-fix').style.display = isBad ? '' : 'none'; if (isBad) { $('b-fix').textContent = `सिर्फ़ ${label(first)} बोलें`; $('b-fix').onclick = () => startRec(first); }
-  $('b-yes').className = 'btn' + (isBad ? '' : ' primary'); $('b-yes').disabled = missing(r).length > 0;
-}
-$('rows').onclick = e => {            // tap a row to fix it by keyboard
-  const row = e.target.closest('.row'); if (!row || row.querySelector('input')) return;
-  const f = row.dataset.f, r = cur.record, inp = document.createElement('input');
-  inp.value = LISTS.includes(f) ? r[f].join(', ') : (r[f] ?? ''); if (NUMS.includes(f)) inp.inputMode = 'decimal';
-  row.querySelector('.v').replaceWith(inp); inp.focus();
-  inp.onblur = () => { const t = inp.value.trim();
-    r[f] = LISTS.includes(f) ? t.split(',').map(s => s.trim()).filter(Boolean) : NUMS.includes(f) ? (t === '' || isNaN(+t) ? null : +t) : (t || null);
-    cur.issues = (cur.issues || []).filter(i => i.field !== f);       // she checked it by hand
-    const m = missing(r)[0];
-    cur.say = m ? `${label(m)} खाली है। कृपया सिर्फ़ ${label(m)} बोलें या लिखें।` : (cur.issues.length ? cur.say : 'ठीक कर दिया। क्या अब सही है?');
-    renderConfirm(); };
-  inp.onkeydown = ev => { if (ev.key === 'Enter') inp.blur(); };   // block body: returning false here would cancel typing
-};
-$('b-replay').onclick = () => speak(cur);
-$('b-yes').onclick = async () => { busy(true, 'सेव हो रहा है…');
-  try { const r = await fetch(`/api/visits/${cur.id}/confirm`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ record: cur.record }) });
-    if (!r.ok) throw new Error((await r.json()).detail);
-    drafts.set(drafts.get().filter(d => d.id !== cur.id)); toast('सेव हो गया'); await renderVisits(); show('s-visits');
-  } catch (e) { toast(e.message || 'सेव नहीं हुआ'); } busy(false); refreshCounts(); };
-$('b-again').onclick = () => { fetch(`/api/visits/${cur.id}`, { method: 'DELETE' }).catch(() => {}); drafts.set(drafts.get().filter(d => d.id !== cur.id)); startRec(); };
+  /* ---------- Text effect on the headline (per-word blur-in) ---------- */
+  const h1 = $('#headline');
+  h1.querySelectorAll('.hi, .en').forEach(line => {
+    line.innerHTML = line.textContent.split(/(\s+)/).map(w => w.trim() ? `<span class="word">${w}</span>` : w).join('');
+  });
+  if (M && !RM) M.animate(h1.querySelectorAll('.word'), { opacity: [0, 1], filter: ['blur(10px)', 'blur(0px)'], y: [14, 0] }, { duration: .6, delay: M.stagger(.07, { startDelay: .15 }) });
 
-// ---------- visits ----------
-const TICK = '<span class="tick"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
-const WAIT = '<span class="tick wait"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>';
-const dayName = ts => { const d = new Date(ts * 1000), n = new Date(), s = d.toLocaleDateString('hi-IN', { day: 'numeric', month: 'long' });
-  return d.toDateString() === n.toDateString() ? 'आज, ' + s : s; };
-async function renderVisits() {
-  const queued = await qAll(), dr = drafts.get(); let saved = [];
-  try { saved = await (await fetch('/api/visits')).json(); localStorage.setItem('saved', JSON.stringify(saved)); }
-  catch (e) { saved = JSON.parse(localStorage.getItem('saved') || '[]'); }
-  $('q-banner').style.display = queued.length ? '' : 'none';
-  $('q-banner').innerHTML = `<b>${navigator.onLine ? 'भेज रहे हैं…' : 'अभी सिग्नल नहीं है'}</b><br>जब सिग्नल आएगा, भेज देंगे। ${queued.length} विज़िट बाकी।`;
-  let h = '';
-  if (queued.length || dr.length) { h += '<div class="day">बाकी काम</div><div class="rows" style="margin-top:0">';
-    h += queued.map(() => `<div class="visit"><span><b>आवाज़ सेव है</b><small style="color:var(--amber-d);font-weight:600">भेजना बाकी</small></span>${WAIT}</div>`).join('');
-    h += dr.map(d => `<button class="visit" data-draft="${esc(d.id)}"><span><b>${esc(d.record.child_name || 'नाम नहीं मिला')}</b><small style="color:var(--amber-d);font-weight:600">छूकर जाँच लीजिए</small></span>${WAIT}</button>`).join('') + '</div>'; }
-  const groups = {}; saved.forEach(v => (groups[dayName(v.recorded_at)] ||= []).push(v));
-  for (const day in groups) h += `<div class="day">${day}</div><div class="rows" style="margin-top:0">` + groups[day].map(v =>
-    `<div class="visit"><span><b>${esc(v.child_name)}</b>${v.mother_name ? ` <span class="muted" style="font-size:16px">· माँ ${esc(v.mother_name)}</span>` : ''}<small>${[v.age_months != null ? v.age_months + ' महीने' : '', v.weight_kg != null ? v.weight_kg + ' किलो' : '', v.vaccines_pending.length ? v.vaccines_pending.join(', ') + ' बाकी' : ''].filter(Boolean).map(esc).join(' · ')}</small></span>${TICK}</div>`).join('') + '</div>';
-  $('list').innerHTML = h || '<div class="center muted" style="padding:48px 24px">अभी कोई विज़िट नहीं है</div>';
-}
-$('list').onclick = e => { const b = e.target.closest('[data-draft]'); if (!b) return; const d = drafts.get().find(x => x.id === b.dataset.draft); if (d) openConfirm(d); };
-async function refreshCounts() { try { const today = new Date().toDateString(); const s = await (await fetch('/api/visits')).json();
-  $('count').textContent = s.filter(v => new Date(v.recorded_at * 1000).toDateString() === today).length; } catch (e) {} }
+  /* ---------- 3D tilt (phone rig follows the pointer) ---------- */
+  const stage = $('#stage'), rig = $('#rig');
+  const baseY = innerWidth < 560 ? -10 : -18, baseX = innerWidth < 560 ? 6 : 8, sc = innerWidth < 560 ? .86 : 1;
+  let ty = baseY, tx = baseX, cy = baseY, cx = baseX;
+  if (!RM) {
+    stage.addEventListener('pointermove', e => { const b = stage.getBoundingClientRect(); ty = baseY + ((e.clientX - b.left) / b.width - .5) * 26; tx = baseX - ((e.clientY - b.top) / b.height - .5) * 18; });
+    stage.addEventListener('pointerleave', () => { ty = baseY; tx = baseX; });
+    let t0 = performance.now();
+    (function loop(t) { cy += (ty - cy) * .08; cx += (tx - cx) * .08; const bob = Math.sin((t - t0) / 1400) * 6;
+      rig.style.transform = `scale(${sc}) translateY(${bob.toFixed(2)}px) rotateY(${cy.toFixed(2)}deg) rotateX(${cx.toFixed(2)}deg)`; requestAnimationFrame(loop); })(t0);
+  }
 
-// ---------- wiring ----------
-$('b-mic').onclick = () => startRec(); $('b-next').onclick = () => show('s-home');
-$('b-stop').onclick = stopRec; $('b-cancel').onclick = () => { cancelled = true; stopRec(); };
-$('b-visits').onclick = async () => { await renderVisits(); show('s-visits'); };
-$('b-pdf').onclick = () => window.open('/register', '_blank'); $('b-csv').onclick = () => location.href = '/api/export.csv';
-netPill(); refreshCounts(); drain();
-fetch('/api/health').then(r => r.json()).then(h => { if (h.mock) $('demo').style.display = ''; }).catch(() => {});
+  /* ---------- Spotlight + tilt on cards ---------- */
+  $$('.card').forEach(c => {
+    c.addEventListener('pointermove', e => { const b = c.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+      c.style.setProperty('--mx', x + 'px'); c.style.setProperty('--my', y + 'px');
+      if (!RM) c.style.transform = `perspective(800px) rotateX(${((y / b.height) - .5) * -6}deg) rotateY(${((x / b.width) - .5) * 8}deg)`; });
+    c.addEventListener('pointerleave', () => { c.style.transform = ''; });
+  });
+
+  /* ---------- In-view: rise and count up (content is visible at rest) ---------- */
+  if (M && !RM) {
+    M.inView('.reveal, .card', el => { M.animate(el, { y: [28, 0], scale: [.98, 1] }, { duration: .7, easing: [.22, 1, .36, 1] }); }, { amount: .25 });
+    M.inView('.stats', () => {
+      $$('.stat .num').forEach(n => { const to = +n.dataset.to, fmt = n.dataset.fmt, unit = n.querySelector('.unit')?.outerHTML || '', tilde = n.textContent.trim().startsWith('~') ? '~' : '';
+        M.animate(0, to, { duration: 1.4, easing: [.22, 1, .36, 1], onUpdate: v => { n.innerHTML = fmt === 'rs' ? '₹' + v.toFixed(2) : tilde + Math.round(v) + unit; } }); });
+    }, { amount: .4 });
+  }
+
+  /* ---------- The demo: one visit, played on the phone ---------- */
+  const bars = $('#bars'); bars.innerHTML = Array.from({ length: 15 }, () => '<i></i>').join('');
+  const steps = $$('.step'), setStep = i => steps.forEach((s, k) => s.classList.toggle('on', k === i));
+  const show = id => ['#scr-rec', '#scr-confirm', '#scr-saved'].forEach(s => $(s).hidden = s !== id);
+  let SAY = 'प्रिया, माँ सुनीता, 18 महीने, 7.2 किलो, 74 सेंटीमीटर। BCG और OPV हो गई। Pentavalent बाकी। क्या यह सही है?', BCP = 'hi-IN';
+  let SPOKEN = 'Sunita ki beti Priya, 18 mahine, 7.2 kilo, height 74 cm, BCG aur OPV ho gayi hai, Pentavalent baaki hai.';
+  let run = 0, wave = null;
+  function speak(text) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = BCP; u.rate = .95; speechSynthesis.speak(u); } catch (e) {} }
+  async function play() {
+    const me = ++run, alive = () => me === run;
+    const btn = $('#play'); btn.disabled = true;
+    setStep(0); show('#scr-rec'); $('#transcript').textContent = '';
+    const bi = [...bars.children];
+    if (M && !RM) wave = M.animate(bi, { height: ['14px', '64px', '22px'] }, { duration: .55, repeat: Infinity, delay: M.stagger(.05), direction: 'alternate' });
+    await sleep(1500); if (!alive()) return;
+    setStep(1);
+    for (let i = 1; i <= SPOKEN.length; i += 2) { if (!alive()) return; $('#transcript').textContent = SPOKEN.slice(0, i); await sleep(RM ? 0 : 22); }
+    await sleep(500); wave && wave.stop(); if (!alive()) return;
+    setStep(2); show('#scr-confirm'); const say = $('#say'); say.style.visibility = 'hidden';
+    const rows = $$('#rows .r');
+    if (M && !RM) { M.animate(rows, { opacity: [0, 1], x: [-14, 0] }, { duration: .35, delay: M.stagger(.16) }); await sleep(rows.length * 160 + 400); }
+    if (!alive()) return;
+    setStep(3); say.style.visibility = 'visible';
+    if (M && !RM) M.animate(say, { opacity: [0, 1], scale: [.94, 1] }, { duration: .4 });
+    speak(SAY); await sleep(2600); if (!alive()) return;
+    setStep(4); const yes = $('#yesbtn');
+    if (M && !RM) { await M.animate(yes, { scale: [1, .94, 1] }, { duration: .35 }).finished; }
+    show('#scr-saved'); if (M && !RM) M.animate('#scr-saved .tick', { scale: [.3, 1.08, 1] }, { duration: .6 });
+    await sleep(1800); if (!alive()) return;
+    show('#scr-confirm'); btn.disabled = false;
+  }
+  $('#play').addEventListener('click', () => { document.getElementById('stage').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); play(); });
+
+  /* ---------- Palette lab (try colours and fonts live) ---------- */
+  const PALETTES = {
+    'Anganwadi green': { light: ['#0B6B57', '#B97806', '#7FC8B2'], dark: ['#3CC29B', '#F2B53A', '#2F7F6A'] },
+    'Haldi & indigo':  { light: ['#2E3A8C', '#B36B00', '#F3C969'], dark: ['#9AA8FF', '#F5B53D', '#3A478F'] },
+    'Lotus':           { light: ['#A82D63', '#23735F', '#F2A7C3'], dark: ['#FF86BA', '#5CC3A8', '#7A2350'] },
+    'Monsoon':         { light: ['#1C657F', '#C0631A', '#9ED8E6'], dark: ['#63C6E2', '#FFA552', '#1C5468'] },
+  };
+  const FONTS = {
+    'Baloo 2 + Mukta': ["'Baloo 2', 'Mukta', system-ui, sans-serif", "'Mukta', system-ui, sans-serif"],
+    'Rozha One + Hind': ["'Rozha One', Georgia, serif", "'Hind', system-ui, sans-serif"],
+    'Tiro + Mukta': ["'Tiro Devanagari Hindi', Georgia, serif", "'Mukta', system-ui, sans-serif"],
+  };
+  let pal = store.get('bd-pal') || 'Anganwadi green', font = store.get('bd-font') || 'Baloo 2 + Mukta', theme = store.get('bd-theme') || 'System', custom = null;
+  if (!PALETTES[pal]) pal = 'Anganwadi green'; if (!FONTS[font]) font = 'Baloo 2 + Mukta';
+  const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  function hsl(h, s, l) { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+    return '#' + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase(); }
+  function apply() {
+    if (theme === 'System') delete root.dataset.theme; else root.dataset.theme = theme.toLowerCase();
+    const set = custom || PALETTES[pal], c = set[isDark() ? 'dark' : 'light'];
+    root.style.setProperty('--accent', c[0]); root.style.setProperty('--accent-2', c[1]); root.style.setProperty('--accent-3', c[2]);
+    root.style.setProperty('--font-display', FONTS[font][0]); root.style.setProperty('--font-body', FONTS[font][1]);
+    renderLab();
+  }
+  function opt(label, pressed, onClick, extra = '') { const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.setAttribute('aria-pressed', pressed); b.innerHTML = extra + label; b.onclick = onClick; return b; }
+  function renderLab() {
+    const P = $('#palettes'); P.innerHTML = '';
+    Object.entries(PALETTES).forEach(([name, s]) => { const c = s[isDark() ? 'dark' : 'light'];
+      P.append(opt(name, !custom && name === pal, () => { custom = null; pal = name; store.set('bd-pal', name); apply(); }, `<span class="sw">${c.map(x => `<i style="background:${x}"></i>`).join('')}</span>`)); });
+    if (custom) { const c = custom[isDark() ? 'dark' : 'light']; P.append(opt('Random', true, () => {}, `<span class="sw">${c.map(x => `<i style="background:${x}"></i>`).join('')}</span>`)); }
+    const F = $('#fonts'); F.innerHTML = '';
+    Object.entries(FONTS).forEach(([name, f]) => { const b = opt(name, name === font, () => { font = name; store.set('bd-font', name); apply(); }); b.style.fontFamily = f[0]; F.append(b); });
+    const T = $('#themes'); T.innerHTML = '';
+    ['System', 'Light', 'Dark'].forEach(t => T.append(opt(t, t === theme, () => { theme = t; store.set('bd-theme', t); apply(); })));
+    const cs = getComputedStyle(root), toks = [['Text', '--ink'], ['Background', '--bg-base'], ['Primary', '--accent'], ['Secondary', '--accent-2'], ['Accent', '--accent-3']];
+    $('#tokens').innerHTML = toks.map(([n, v]) => { const val = cs.getPropertyValue(v).trim(); return `<div class="tok"><i style="background:${val}"></i><span>${n}</span><code>${val}</code></div>`; }).join('');
+  }
+  $('#rand').onclick = () => { const h = Math.floor(Math.random() * 360);
+    custom = { light: [hsl(h, 70, 30), hsl((h + 150) % 360, 85, 34), hsl((h + 30) % 360, 55, 72)], dark: [hsl(h, 60, 64), hsl((h + 150) % 360, 85, 62), hsl((h + 30) % 360, 45, 32)] }; apply(); };
+  $('#regen').onclick = paintBackgrounds;
+  $('#copy').onclick = async () => { const cs = getComputedStyle(root);
+    const css = `:root {\n  --text: ${cs.getPropertyValue('--ink').trim()};\n  --background: ${cs.getPropertyValue('--bg-base').trim()};\n  --primary: ${cs.getPropertyValue('--accent').trim()};\n  --secondary: ${cs.getPropertyValue('--accent-2').trim()};\n  --accent: ${cs.getPropertyValue('--accent-3').trim()};\n  --font-heading: ${FONTS[font][0]};\n  --font-body: ${FONTS[font][1]};\n}`;
+    try { await navigator.clipboard.writeText(css); $('#copied').textContent = 'Copied the CSS variables.'; } catch (e) { $('#copied').textContent = css; } };
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply);
+  new MutationObserver(m => { if (m.some(x => x.attributeName === 'data-theme')) renderLab(); }).observe(root, { attributes: true });
+  const labBtn = $('#labBtn'), lab = $('#lab');
+  labBtn.onclick = () => { const open = lab.hidden; lab.hidden = !open; labBtn.setAttribute('aria-expanded', String(open));
+    if (open && M && !RM) M.animate(lab, { opacity: [0, 1], y: [16, 0], scale: [.97, 1] }, { duration: .35, easing: [.22, 1, .36, 1] }); };
+  if (/Chrome\//.test(navigator.userAgent) === false) $$('.liquid').forEach(e => e.classList.remove('liquid'));
+  apply();
+
+  /* ---------- Language demo: the phone switches language ---------- */
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function readback(rec, d) {
+    const s = d.say, u = d.units, p = [], j = ' ' + s.and + ' ';
+    if (rec.child_name && rec.mother_name) p.push(s.child_mother.replace('{c}', rec.child_name).replace('{m}', rec.mother_name));
+    if (rec.age_months != null) p.push(rec.age_months + ' ' + u.months);
+    if (rec.weight_kg != null) p.push(rec.weight_kg + ' ' + u.kg);
+    if (rec.height_cm != null) p.push(rec.height_cm + ' ' + u.cm_long);
+    let out = p.join(', ') + s.stop;
+    if (rec.vaccines_done.length) out += ' ' + s.done.replace('{list}', rec.vaccines_done.join(j));
+    if (rec.vaccines_pending.length) out += ' ' + s.pending.replace('{list}', rec.vaccines_pending.join(j));
+    return out;
+  }
+  let I18N = null;
+  function setDemoLang(code) {
+    if (!I18N || !I18N[code]) return;
+    run++; $('#play').disabled = false; show('#scr-confirm'); setStep(4);
+    const d = I18N[code], info = I18N.langs.find(l => l.code === code), rec = d.samples[0].record, f = d.fields, u = d.units, ui = d.ui;
+    const body = readback(rec, d);
+    BCP = info.bcp; SPOKEN = d.samples[0].transcript; SAY = body + ' ' + d.say.question;
+    $('#say').innerHTML = esc(body) + '<b>' + esc(d.say.question) + '</b>'; $('#say').style.visibility = 'visible';
+    const tag = (x, p) => `<span class="tag${p ? ' p' : ''}">${esc(x)}</span>`;
+    const rows = [[f.mother_name, esc(rec.mother_name)], [f.child_name, esc(rec.child_name)], [f.age_months, rec.age_months + ' ' + esc(u.months)],
+      [f.weight_kg, rec.weight_kg + ' ' + esc(u.kg)], [f.height_cm, rec.height_cm + ' ' + esc(u.cm)],
+      [f.vaccines_done, rec.vaccines_done.map(x => tag(x)).join('')], [f.vaccines_pending, rec.vaccines_pending.map(x => tag(x, 1)).join('')]];
+    $('#rows').innerHTML = rows.map(([k, v]) => `<div class="r"><span>${esc(k)}</span><span class="v">${v}</span></div>`).join('');
+    $('#p-check').textContent = ui.check; $('#yesbtn').textContent = '✓ ' + ui.yes; $('#p-again').textContent = ui.again;
+    $('#p-recording').textContent = ui.recording; $('#p-listening').textContent = ui.listening; $('#p-saved').textContent = ui.saved; $('#p-today').textContent = ui.today + ': 4';
+    const hi = h1.querySelector('.hi'); hi.textContent = ui.speak + d.say.stop; hi.lang = code;
+    $$('.lchip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.code === code)));
+    if (M && !RM) M.animate('#scr-confirm', { opacity: [.3, 1] }, { duration: .4 });
+  }
+  fetch('i18n.json').then(r => r.json()).then(data => {
+    I18N = data;
+    $('#langrow').insertAdjacentHTML('beforeend', data.langs.map(l => `<button class="lchip glass" type="button" data-code="${l.code}" aria-pressed="${l.code === 'hi'}">${esc(l.name)}</button>`).join(''));
+    $$('.lchip').forEach(c => c.addEventListener('click', () => setDemoLang(c.dataset.code)));
+  }).catch(() => {});
+
+  /* ---------- Links and the palette lab ---------- */
+  const APP = document.querySelector('meta[name="bd-app"]')?.content || '/app';
+  $$('.app-link').forEach(a => a.href = APP);
+  if (!/lab/.test(location.hash)) { labBtn.hidden = true; lab.hidden = true; }
+})();
 </script>
 </body>
 </html>

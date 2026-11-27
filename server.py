@@ -2,37 +2,45 @@
 Bol Didi backend.
 
 Pipeline:  audio -> speech-to-text -> field extraction -> validation
-           -> Hindi read-back sentence -> text-to-speech -> confirm -> SQLite
+           -> read-back sentence in the worker's language -> text-to-speech -> confirm -> SQLite
 
 Run:   uvicorn server:app --reload --port 8000
-Mock:  with no SARVAM_API_KEY set, every outside call is faked so the whole
-       flow can be clicked through on a phone without spending credit.
+Demo:  with no SARVAM_API_KEY set, every outside call is faked so the whole flow can be
+       clicked through without spending credit. Demo accounts let anyone log in with one tap.
 
-EVERYTHING SPECIFIC TO BOL DIDI lives in the "DOMAIN" block below. If the
-Round 2 problem is different, rewrite that block and the frontend labels;
-the engine (stt / extract / tts / queue / storage) stays as it is.
+Layout of this file
+  CONFIG   environment settings
+  DOMAIN   fields, vaccines, extraction prompt, checks, read-back (the anganwadi-specific part)
+  ENGINE   stt(), extract(), tts(): reusable for any voice form
+  STORAGE  SQLite tables: users, sessions, visits
+  AUTH     phone + 4-digit PIN, sessions in an HttpOnly cookie, lockout after 5 wrong PINs
+  API      JSON endpoints, CSV export, printable register, static pages
+All words the user sees or hears live in static/i18n.json (7 languages), shared with the frontend.
 """
-import base64
 import csv
+import hashlib
+import hmac
 import html
 import io
 import json
 import os
 import re
+import secrets
 import sqlite3
 import time
 import uuid
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 # ----------------------------------------------------------------------------
 # CONFIG (all overridable from the environment / .env)
 # ----------------------------------------------------------------------------
 BASE = Path(__file__).parent
+STATIC = BASE / "static"
 DATA = BASE / "data"
 AUDIO = DATA / "audio"
 AUDIO.mkdir(parents=True, exist_ok=True)
@@ -52,9 +60,11 @@ _load_env()
 
 SARVAM_KEY = os.getenv("SARVAM_API_KEY", "")
 MOCK = not SARVAM_KEY
+SEED_DEMO = os.getenv("SEED_DEMO", "1") != "0"   # demo accounts + one-tap demo login
+DEFAULT_LANG = os.getenv("DEFAULT_LANG", "hi")
 
 # Checked against docs.sarvam.ai on 27 Nov 2026.
-# Speech-to-text: saaras:v4, "codemix" mode (Hindi in Devanagari, English terms in Latin),
+# Speech-to-text: saaras:v4, "codemix" mode (Indic script + English terms in Latin),
 # "keyterms" = JSON list of up to 50 domain words (v4 only). REST handles clips under 30 s.
 STT_URL = os.getenv("STT_URL", "https://api.sarvam.ai/speech-to-text")
 STT_MODEL = os.getenv("STT_MODEL", "saaras:v4")
@@ -63,13 +73,19 @@ STT_MODE = os.getenv("STT_MODE", "codemix")
 TTS_URL = os.getenv("TTS_URL", "https://api.sarvam.ai/text-to-speech")
 TTS_MODEL = os.getenv("TTS_MODEL", "bulbul:v3")
 TTS_SPEAKER = os.getenv("TTS_SPEAKER", "ritu")
-LANG = os.getenv("LANGUAGE_CODE", "hi-IN")
 
 # Any OpenAI-compatible chat endpoint. Default: Sarvam's own, so one key runs everything.
-# sarvam-105b-conversations runs with reasoning off, which keeps extraction fast.
 LLM_URL = os.getenv("LLM_URL", "https://api.sarvam.ai/v1/chat/completions")
 LLM_KEY = os.getenv("LLM_API_KEY", SARVAM_KEY)
 LLM_MODEL = os.getenv("LLM_MODEL", "sarvam-105b-conversations")
+
+I18N = json.loads((STATIC / "i18n.json").read_text(encoding="utf-8"))
+LANGS = {l["code"]: l for l in I18N["langs"]}
+
+
+def L(lang):
+    return I18N.get(lang) or I18N[DEFAULT_LANG]
+
 
 # ----------------------------------------------------------------------------
 # DOMAIN: everything that makes this "Bol Didi" rather than a generic voice form
@@ -78,8 +94,7 @@ VACCINES = [
     "BCG", "OPV-0", "OPV-1", "OPV-2", "OPV-3",
     "Pentavalent-1", "Pentavalent-2", "Pentavalent-3",
     "Measles-1", "Measles-2", "Hepatitis B", "Vitamin A",
-    # bare names, used when the worker does not say a dose number
-    "OPV", "Pentavalent", "Measles",
+    "OPV", "Pentavalent", "Measles",   # bare names, when no dose number is said
 ]
 
 KEYTERMS = [
@@ -95,20 +110,15 @@ REQUIRED = ["child_name", "weight_kg"]
 # Sanity ranges to catch misheard numbers (72 kilo for 7.2). Not official ICDS limits.
 RANGES = {"age_months": (0, 72), "weight_kg": (1.0, 30.0), "height_cm": (40.0, 130.0)}
 
-FIELD_HINDI = {
-    "mother_name": "माँ का नाम", "child_name": "बच्चे का नाम", "age_months": "उम्र",
-    "weight_kg": "वज़न", "height_cm": "लंबाई", "vaccines_done": "टीके लगे",
-    "vaccines_pending": "टीके बाकी", "nutrition_status": "पोषण स्थिति",
-}
-
 EXTRACT_PROMPT = f"""You extract one child-visit record from an anganwadi worker's spoken note.
-The note is Hindi mixed with English medical terms; it may contain recognition errors.
+The note may be in Hindi, Kannada, Tamil, Telugu, Marathi, Bengali or English, usually mixed
+with English medical terms, and it may contain speech-recognition errors.
 
 Return ONLY a JSON object with exactly these keys:
   "mother_name": string or null
   "child_name": string or null
-  "age_months": integer or null        (convert "dedh saal" = 18, "2 saal" = 24)
-  "weight_kg": number or null          (convert "7 kilo 200 gram" = 7.2)
+  "age_months": integer or null        (years to months: "dedh saal" / "ಒಂದೂವರೆ ವರ್ಷ" = 18, "2 saal" = 24)
+  "weight_kg": number or null          ("7 kilo 200 gram" = 7.2)
   "height_cm": number or null
   "vaccines_done": list of strings     (only from: {", ".join(VACCINES)})
   "vaccines_pending": list of strings  (same set)
@@ -116,36 +126,20 @@ Return ONLY a JSON object with exactly these keys:
 
 Rules:
 - Never guess. If something was not said, use null (or [] for the lists).
-- Map spelling variants to the fixed set: "बीसीजी"/"bee see jee" -> "BCG", "पोलियो" -> "OPV".
-- Keep names in Devanagari if the note is in Devanagari.
+- Map vaccine names in any script to the fixed set: "बीसीजी", "ಬಿಸಿಜಿ", "பிசிஜி" -> "BCG";
+  "पोलियो", "polio drops" -> "OPV"; "खसरा", "ದಡಾರ" -> "Measles".
+- Given / done / ho gayi / ಆಗಿದೆ / போட்டாச்சு -> vaccines_done.
+  Due / pending / baaki / ಬಾಕಿ / நிலுவை / మిగిలి -> vaccines_pending.
+- Write names exactly as spoken, in the script the note uses.
 - No explanation, no markdown, JSON only."""
 
-# Demo mode (no API key): recordings cycle through these three visits so a judge sees the
-# happy path, a missing field and a misheard number. "truth" is what re-speaking a field returns.
-MOCK_SAMPLES = [
-    {"transcript": "सुनीता की बेटी प्रिया, 18 महीने, 7.2 किलो, height 74 cm, BCG और OPV हो गई है, Pentavalent बाकी है",
-     "record": {"mother_name": "सुनीता", "child_name": "प्रिया", "age_months": 18, "weight_kg": 7.2,
-                "height_cm": 74, "vaccines_done": ["BCG", "OPV"], "vaccines_pending": ["Pentavalent"],
-                "nutrition_status": None}},
-    {"transcript": "रेखा का बेटा आरव, 9 महीने, Measles बाकी है, BCG OPV Pentavalent सब हो गया",
-     "record": {"mother_name": "रेखा", "child_name": "आरव", "age_months": 9, "weight_kg": None,
-                "height_cm": None, "vaccines_done": ["BCG", "OPV", "Pentavalent"],
-                "vaccines_pending": ["Measles"], "nutrition_status": None},
-     "truth": {"weight_kg": 8.1}},
-    {"transcript": "फ़ातिमा की बेटी ज़ोया, 2 साल, 72 किलो, 84 cm, Measles-1 हो गया, Vitamin A बाकी",
-     "record": {"mother_name": "फ़ातिमा", "child_name": "ज़ोया", "age_months": 24, "weight_kg": 72,
-                "height_cm": 84, "vaccines_done": ["Measles-1"], "vaccines_pending": ["Vitamin A"],
-                "nutrition_status": None},
-     "truth": {"weight_kg": 7.2}},
-]
-_mock_i = {"n": 0, "cur": MOCK_SAMPLES[0]}
+
+def _num(v):
+    return str(int(v)) if float(v).is_integer() else str(v)
 
 
-def _mock_next():
-    smp = MOCK_SAMPLES[_mock_i["n"] % len(MOCK_SAMPLES)]
-    _mock_i["n"] += 1
-    _mock_i["cur"] = smp
-    return smp
+def label(lang, field):
+    return L(lang)["fields"][field]
 
 
 def normalise(rec: dict) -> dict:
@@ -156,67 +150,93 @@ def normalise(rec: dict) -> dict:
         if f in ("vaccines_done", "vaccines_pending"):
             v = [x for x in (v or []) if x in VACCINES]
         elif f == "age_months":
-            v = int(v) if isinstance(v, (int, float)) else None
+            v = int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
         elif f in ("weight_kg", "height_cm"):
-            v = round(float(v), 1) if isinstance(v, (int, float)) else None
+            v = round(float(v), 1) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
         elif f == "nutrition_status":
             v = v if v in ("Normal", "MAM", "SAM") else None
         else:
-            v = v.strip() if isinstance(v, str) and v.strip() else None
+            v = v.strip()[:80] if isinstance(v, str) and v.strip() else None
         out[f] = v
     out["vaccines_pending"] = [x for x in out["vaccines_pending"] if x not in out["vaccines_done"]]
     return out
 
 
-def validate(rec: dict) -> list:
-    """Return a list of problems: [{'field', 'kind': 'missing'|'range', 'say'}]."""
-    issues = []
+def validate(rec: dict, lang: str) -> list:
+    """Problems as [{'field', 'kind': 'missing'|'range', 'say'}], worded in the worker's language."""
+    s, issues = L(lang)["say"], []
     for f in REQUIRED:
         if rec.get(f) in (None, ""):
-            issues.append({"field": f, "kind": "missing",
-                           "say": f"{FIELD_HINDI[f]} नहीं मिला। कृपया सिर्फ़ {FIELD_HINDI[f]} बोलें।"})
+            issues.append({"field": f, "kind": "missing", "say": s["missing"].format(f=label(lang, f))})
     for f, (lo, hi) in RANGES.items():
         v = rec.get(f)
         if v is not None and not (lo <= v <= hi):
-            issues.append({"field": f, "kind": "range",
-                           "say": f"{FIELD_HINDI[f]} {_num(v)} सुना। क्या यह सही है? कृपया {FIELD_HINDI[f]} फिर से बोलें।"})
+            issues.append({"field": f, "kind": "range", "say": s["range"].format(f=label(lang, f), v=_num(v))})
     return issues
 
 
-def _num(v):
-    return str(int(v)) if float(v).is_integer() else str(v)
-
-
-def readback(rec: dict) -> str:
-    """Build the Hindi sentence the phone speaks back."""
+def readback(rec: dict, lang: str) -> str:
+    """The sentence the phone speaks back, in the worker's language."""
+    s, u = L(lang)["say"], L(lang)["units"]
     parts = []
-    if rec["mother_name"] and rec["child_name"]:
-        parts.append(f"{rec['child_name']}, माँ {rec['mother_name']}")
-    elif rec["child_name"]:
-        parts.append(rec["child_name"])
+    c, m = rec["child_name"], rec["mother_name"]
+    if c and m:
+        parts.append(s["child_mother"].format(c=c, m=m))
+    elif c:
+        parts.append(c)
     if rec["age_months"] is not None:
-        parts.append(f"{rec['age_months']} महीने")
+        parts.append(f"{rec['age_months']} {u['months']}")
     if rec["weight_kg"] is not None:
-        parts.append(f"{_num(rec['weight_kg'])} किलो")
+        parts.append(f"{_num(rec['weight_kg'])} {u['kg']}")
     if rec["height_cm"] is not None:
-        parts.append(f"{_num(rec['height_cm'])} सेंटीमीटर")
-    s = ", ".join(parts) + "।"
+        parts.append(f"{_num(rec['height_cm'])} {u['cm_long']}")
+    out = ", ".join(parts) + s["stop"]
+    joiner = f" {s['and']} "
     if rec["vaccines_done"]:
-        s += f" {' और '.join(rec['vaccines_done'])} हो गई।"
+        out += " " + s["done"].format(list=joiner.join(rec["vaccines_done"]))
     if rec["vaccines_pending"]:
-        s += f" {' और '.join(rec['vaccines_pending'])} बाकी।"
+        out += " " + s["pending"].format(list=joiner.join(rec["vaccines_pending"]))
     if rec["nutrition_status"]:
-        s += f" पोषण स्थिति {rec['nutrition_status']}।"
-    return s + " क्या यह सही है?"
+        out += " " + s["nutrition"].format(x=rec["nutrition_status"])
+    return out + " " + s["question"]
+
+
+# Demo mode (no API key): each worker's recordings cycle through three visits in her language:
+# a complete one, one with the weight missing, one with a misheard weight. "truth" is what
+# re-speaking the field returns. Languages with one sample get the other two generated.
+def samples_for(lang):
+    s = L(lang)["samples"]
+    if len(s) >= 3:
+        return s
+    base = s[0]
+    w, wt = base["record"]["weight_kg"], base.get("weight_text", "")
+    wrong = round(w * 10)
+    return [
+        base,
+        {"transcript": base["transcript"].replace(", " + wt, ""),
+         "record": {**base["record"], "weight_kg": None}, "truth": {"weight_kg": w}},
+        {"transcript": base["transcript"].replace(wt, wt.replace(_num(w), str(wrong), 1)),
+         "record": {**base["record"], "weight_kg": wrong}, "truth": {"weight_kg": w}},
+    ]
+
+
+_mock_n: dict = {}        # (user id, language) -> how many demo recordings so far
+_mock_by_visit: dict = {}  # visit id -> the demo sample it came from
+
+
+def mock_next(user_id, lang):
+    smp = samples_for(lang)
+    n = _mock_n.get((user_id, lang), 0)
+    _mock_n[(user_id, lang)] = n + 1
+    return smp[n % len(smp)]
 
 
 # ----------------------------------------------------------------------------
 # ENGINE: speech-to-text, extraction, text-to-speech (reusable for any problem)
 # ----------------------------------------------------------------------------
-async def stt(audio: bytes, filename: str, content_type: str) -> str:
-    if MOCK:
-        return _mock_next()["transcript"]
-    data = {"model": STT_MODEL, "language_code": LANG, "mode": STT_MODE}
+async def stt(audio: bytes, filename: str, content_type: str, lang: str) -> str:
+    data = {"model": STT_MODEL, "language_code": LANGS.get(lang, LANGS[DEFAULT_LANG])["bcp"],
+            "mode": "transcribe" if lang == "en" else STT_MODE}
     if STT_MODEL.endswith("v4"):
         data["keyterms"] = json.dumps(KEYTERMS[:50], ensure_ascii=False)
     async with httpx.AsyncClient(timeout=60) as c:
@@ -228,8 +248,6 @@ async def stt(audio: bytes, filename: str, content_type: str) -> str:
 
 
 async def extract(transcript: str) -> dict:
-    if MOCK:
-        return dict(_mock_i["cur"]["record"])
     body = {"model": LLM_MODEL, "temperature": 0, "max_tokens": 600,
             "response_format": {"type": "json_object"},
             "messages": [{"role": "system", "content": EXTRACT_PROMPT},
@@ -250,12 +268,12 @@ async def extract(transcript: str) -> dict:
         return {}
 
 
-async def tts(text: str) -> str:
-    """Return base64 audio (wav) or '' — the read-back text is always shown, so audio is optional."""
+async def tts(text: str, lang: str) -> str:
+    """Base64 wav, or '' (the page then uses the phone's own voice; the text is always shown)."""
     if MOCK:
         return ""
-    body = {"text": text, "language_code": LANG, "speaker": TTS_SPEAKER, "model": TTS_MODEL,
-            "output_audio_codec": "wav", "pace": 0.9}
+    body = {"text": text, "language_code": LANGS.get(lang, LANGS[DEFAULT_LANG])["bcp"],
+            "speaker": TTS_SPEAKER, "model": TTS_MODEL, "output_audio_codec": "wav", "pace": 0.9}
     try:
         async with httpx.AsyncClient(timeout=60) as c:
             r = await c.post(TTS_URL, json=body, headers={"api-subscription-key": SARVAM_KEY})
@@ -272,10 +290,27 @@ async def tts(text: str) -> str:
 def db():
     con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
-    con.execute("""CREATE TABLE IF NOT EXISTS visits (
-        id TEXT PRIMARY KEY, created REAL, recorded_at REAL, status TEXT,
-        transcript TEXT, record TEXT, audio_file TEXT)""")
     return con
+
+
+def init_db():
+    con = db()
+    con.executescript("""
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT UNIQUE NOT NULL,
+        pin_hash TEXT NOT NULL, salt TEXT NOT NULL, role TEXT NOT NULL, centre TEXT NOT NULL,
+        centre_key TEXT NOT NULL, lang TEXT NOT NULL, demo INTEGER DEFAULT 0, created REAL,
+        failed INTEGER DEFAULT 0, locked_until REAL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires REAL NOT NULL);
+    CREATE TABLE IF NOT EXISTS visits (
+        id TEXT PRIMARY KEY, created REAL, recorded_at REAL, status TEXT,
+        transcript TEXT, record TEXT, audio_file TEXT, user_id INTEGER);
+    """)
+    cols = {r["name"] for r in con.execute("PRAGMA table_info(visits)")}
+    if "user_id" not in cols:  # databases made before login existed
+        con.execute("ALTER TABLE visits ADD COLUMN user_id INTEGER")
+    con.commit()
+    con.close()
 
 
 def save(vid, **cols):
@@ -291,85 +326,281 @@ def save(vid, **cols):
     con.close()
 
 
-def load(vid):
+def load_own(vid, user):
     con = db()
-    row = con.execute("SELECT * FROM visits WHERE id=?", (vid,)).fetchone()
+    row = con.execute("SELECT * FROM visits WHERE id=? AND user_id=?", (vid, user["id"])).fetchone()
     con.close()
     if not row:
         raise HTTPException(404, "Visit not found")
     return row
 
 
-async def respond(vid, transcript, rec):
-    issues = validate(rec)
-    say = issues[0]["say"] if issues else readback(rec)
-    return {"id": vid, "transcript": transcript, "record": rec, "issues": issues,
-            "say": say, "audio_b64": await tts(say), "mock": MOCK}
+# ----------------------------------------------------------------------------
+# AUTH: mobile number + 4-digit PIN (no SMS provider, so it runs without any key)
+# ----------------------------------------------------------------------------
+COOKIE = "bd_session"
+SESSION_DAYS = 30
+PIN_ITER = 120_000
+LOCK_AFTER, LOCK_SECONDS = 5, 300
+
+DEMO_CENTRE = "Demo Centre, Mysuru"
+DEMO_PIN = "1234"
+DEMO_USERS = {  # one-tap demo login key -> (name, phone, role, language)
+    "worker-hi": ("Radha Devi", "9000000001", "worker", "hi"),
+    "worker-kn": ("Lakshmi", "9000000002", "worker", "kn"),
+    "supervisor": ("Meena (Supervisor)", "9000000003", "supervisor", "en"),
+}
+
+
+def hash_pin(pin: str, salt_hex: str = None):
+    salt = bytes.fromhex(salt_hex) if salt_hex else secrets.token_bytes(16)
+    return hashlib.pbkdf2_hmac("sha256", pin.encode(), salt, PIN_ITER).hex(), salt.hex()
+
+
+def _sha(t):
+    return hashlib.sha256(t.encode()).hexdigest()
+
+
+def centre_key(c):
+    return " ".join(c.lower().split())
+
+
+def create_user(con, name, phone, pin, role, centre, lang, demo=0):
+    h, salt = hash_pin(pin)
+    cur = con.execute(
+        "INSERT INTO users (name, phone, pin_hash, salt, role, centre, centre_key, lang, demo, created) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?)", (name, phone, h, salt, role, centre, centre_key(centre), lang, demo, time.time()))
+    return cur.lastrowid
+
+
+def seed_demo():
+    if not SEED_DEMO:
+        return
+    con = db()
+    for name, phone, role, lang in DEMO_USERS.values():
+        if not con.execute("SELECT 1 FROM users WHERE phone=?", (phone,)).fetchone():
+            create_user(con, name, phone, DEMO_PIN, role, DEMO_CENTRE, lang, demo=1)
+    con.commit()
+    con.close()
+
+
+def public(u):
+    return {"id": u["id"], "name": u["name"], "role": u["role"], "centre": u["centre"],
+            "lang": u["lang"], "phone": "******" + u["phone"][-4:], "demo": bool(u["demo"])}
+
+
+def current_user(request: Request):
+    tok = request.cookies.get(COOKIE)
+    if not tok:
+        return None
+    con = db()
+    row = con.execute("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id "
+                      "WHERE s.token=? AND s.expires>?", (_sha(tok), time.time())).fetchone()
+    con.close()
+    return dict(row) if row else None
+
+
+def require_user(request: Request, role: str = None):
+    u = current_user(request)
+    if not u:
+        raise HTTPException(401, "login")
+    if role and u["role"] != role:
+        raise HTTPException(403, "forbidden")
+    return u
+
+
+def start_session(request: Request, user_row) -> JSONResponse:
+    tok = secrets.token_urlsafe(32)
+    con = db()
+    con.execute("DELETE FROM sessions WHERE expires<?", (time.time(),))
+    con.execute("INSERT INTO sessions VALUES (?,?,?)", (_sha(tok), user_row["id"], time.time() + SESSION_DAYS * 86400))
+    con.commit()
+    con.close()
+    resp = JSONResponse({"user": public(user_row)})
+    https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    resp.set_cookie(COOKIE, tok, max_age=SESSION_DAYS * 86400, httponly=True, samesite="lax", secure=https)
+    return resp
 
 
 # ----------------------------------------------------------------------------
 # API
 # ----------------------------------------------------------------------------
 app = FastAPI(title="Bol Didi")
+init_db()
+seed_demo()
 
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "mock": MOCK, "stt_model": STT_MODEL, "llm_model": LLM_MODEL}
+    return {"ok": True, "mock": MOCK, "demo_login": SEED_DEMO, "languages": list(LANGS),
+            "stt_model": STT_MODEL, "llm_model": LLM_MODEL}
+
+
+@app.post("/api/signup")
+def signup(payload: dict, request: Request):
+    name = str(payload.get("name", "")).strip()[:60]
+    centre = str(payload.get("centre", "")).strip()[:80]
+    phone = re.sub(r"\D", "", str(payload.get("phone", "")))
+    pin, role = str(payload.get("pin", "")), payload.get("role")
+    lang = payload.get("lang") if payload.get("lang") in LANGS else DEFAULT_LANG
+    if not (name and centre and re.fullmatch(r"\d{10}", phone) and re.fullmatch(r"\d{4}", pin)
+            and role in ("worker", "supervisor")):
+        raise HTTPException(400, "badInput")
+    con = db()
+    try:
+        uid = create_user(con, name, phone, pin, role, centre, lang)
+        con.commit()
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "phoneTaken")
+    finally:
+        user = con.execute("SELECT * FROM users WHERE phone=?", (phone,)).fetchone()
+        con.close()
+    return start_session(request, user)
+
+
+@app.post("/api/login")
+def login(payload: dict, request: Request):
+    phone = re.sub(r"\D", "", str(payload.get("phone", "")))
+    pin = str(payload.get("pin", ""))
+    now = time.time()
+    con = db()
+    u = con.execute("SELECT * FROM users WHERE phone=?", (phone,)).fetchone()
+    if u and u["locked_until"] > now:
+        con.close()
+        raise HTTPException(429, "locked")
+    ok = bool(u) and hmac.compare_digest(hash_pin(pin, u["salt"])[0], u["pin_hash"])
+    if not u:
+        hash_pin(pin)  # same work either way, so timing doesn't reveal which numbers exist
+    if not ok:
+        if u:
+            failed = u["failed"] + 1
+            lock = now + LOCK_SECONDS if failed >= LOCK_AFTER else 0
+            con.execute("UPDATE users SET failed=?, locked_until=? WHERE id=?", (0 if lock else failed, lock, u["id"]))
+            con.commit()
+        con.close()
+        raise HTTPException(401, "wrongPin")
+    con.execute("UPDATE users SET failed=0, locked_until=0 WHERE id=?", (u["id"],))
+    con.commit()
+    con.close()
+    return start_session(request, u)
+
+
+@app.post("/api/demo-login")
+def demo_login(payload: dict, request: Request):
+    who = DEMO_USERS.get(payload.get("who"))
+    if not SEED_DEMO or not who:
+        raise HTTPException(404, "Demo login is off")
+    con = db()
+    u = con.execute("SELECT * FROM users WHERE phone=?", (who[1],)).fetchone()
+    con.close()
+    return start_session(request, u)
+
+
+@app.post("/api/logout")
+def logout(request: Request):
+    tok = request.cookies.get(COOKIE)
+    if tok:
+        con = db()
+        con.execute("DELETE FROM sessions WHERE token=?", (_sha(tok),))
+        con.commit()
+        con.close()
+    resp = JSONResponse({"ok": True})
+    resp.delete_cookie(COOKIE)
+    return resp
+
+
+@app.get("/api/me")
+def me(request: Request):
+    return {"user": public(require_user(request)), "mock": MOCK}
+
+
+@app.patch("/api/me")
+def update_me(payload: dict, request: Request):
+    u = require_user(request)
+    lang = payload.get("lang")
+    if lang not in LANGS:
+        raise HTTPException(400, "badInput")
+    con = db()
+    con.execute("UPDATE users SET lang=? WHERE id=?", (lang, u["id"]))
+    con.commit()
+    con.close()
+    return {"user": public({**u, "lang": lang})}
+
+
+async def respond(vid, transcript, rec, lang):
+    issues = validate(rec, lang)
+    say = issues[0]["say"] if issues else readback(rec, lang)
+    return {"id": vid, "transcript": transcript, "record": rec, "issues": issues,
+            "say": say, "lang": lang, "audio_b64": await tts(say, lang), "mock": MOCK}
+
+
+AUDIO_EXT = {".webm", ".ogg", ".oga", ".wav", ".mp3", ".m4a", ".mp4", ".aac"}
+MAX_AUDIO = 5_000_000  # about 30 s of audio is far below this
 
 
 @app.post("/api/visits")
-async def create_visit(file: UploadFile = File(...), recorded_at: float = Form(0)):
-    """Step 2-4: a new voice note -> transcript -> record -> read-back."""
+async def create_visit(request: Request, file: UploadFile = File(...), recorded_at: float = Form(0)):
+    """A new voice note -> transcript -> record -> read-back, in the worker's language."""
+    user = require_user(request, "worker")
+    lang = user["lang"]
     audio = await file.read()
+    if len(audio) > MAX_AUDIO:
+        raise HTTPException(413, "Recording too long")
     vid = uuid.uuid4().hex[:12]
-    ext = Path(file.filename or "clip.webm").suffix or ".webm"
+    ext = Path(file.filename or "").suffix.lower()
+    ext = ext if ext in AUDIO_EXT else ".webm"
     (AUDIO / f"{vid}{ext}").write_bytes(audio)
-    transcript = await stt(audio, file.filename or "clip.webm", file.content_type or "audio/webm")
-    if len(transcript.split()) < 3:
-        say = "आपकी आवाज़ साफ़ नहीं आई, कृपया शांत जगह में फिर से बोलें।"
-        return JSONResponse({"id": vid, "unclear": True, "transcript": transcript,
-                             "say": say, "audio_b64": await tts(say)})
-    rec = normalise(await extract(transcript))
-    if not any(v for v in rec.values()):
-        say = "कुछ समझ नहीं आया, कृपया फिर से बोलें।"
-        return JSONResponse({"id": vid, "unclear": True, "transcript": transcript,
-                             "say": say, "audio_b64": await tts(say)})
-    save(vid, recorded_at=recorded_at or time.time(), status="draft",
+    s = L(lang)["say"]
+    if MOCK:
+        smp = mock_next(user["id"], lang)
+        _mock_by_visit[vid] = smp
+        transcript, rec = smp["transcript"], normalise(smp["record"])
+    else:
+        transcript = await stt(audio, file.filename or "clip.webm", file.content_type or "audio/webm", lang)
+        if len(transcript.split()) < 3:
+            return JSONResponse({"id": vid, "unclear": True, "transcript": transcript,
+                                 "say": s["unclear"], "audio_b64": await tts(s["unclear"], lang)})
+        rec = normalise(await extract(transcript))
+        if not any(v for v in rec.values()):
+            return JSONResponse({"id": vid, "unclear": True, "transcript": transcript,
+                                 "say": s["nothing"], "audio_b64": await tts(s["nothing"], lang)})
+    save(vid, user_id=user["id"], recorded_at=recorded_at or time.time(), status="draft",
          transcript=transcript, record=json.dumps(rec, ensure_ascii=False), audio_file=f"{vid}{ext}")
-    return await respond(vid, transcript, rec)
+    return await respond(vid, transcript, rec, lang)
 
 
 @app.post("/api/visits/{vid}/field")
-async def speak_field(vid: str, field: str = Form(...), file: UploadFile = File(...)):
-    """Missing / out-of-range field: she speaks only that field, we merge it in."""
+async def speak_field(vid: str, request: Request, field: str = Form(...), file: UploadFile = File(...)):
+    """Missing or misheard field: she speaks only that field, and it is merged in."""
+    user = require_user(request, "worker")
+    lang = user["lang"]
     if field not in FIELDS:
         raise HTTPException(400, "Unknown field")
-    row = load(vid)
+    row = load_own(vid, user)
     rec = json.loads(row["record"])
     audio = await file.read()
     if MOCK:
-        smp = next((m for m in MOCK_SAMPLES if m["transcript"] == row["transcript"].split(" | ")[0]), MOCK_SAMPLES[0])
+        smp = _mock_by_visit.get(vid) or samples_for(lang)[0]
         value = {**smp["record"], **smp.get("truth", {})}[field]
-        clip = f"{value}"
-        patch = {field: value}
+        clip, patch = f"{value}", {field: value}
     else:
-        clip = await stt(audio, file.filename or "clip.webm", file.content_type or "audio/webm")
-        # Give the extractor a hint of which field this short clip is about.
-        patch = normalise(await extract(f"{FIELD_HINDI[field]}: {clip}"))
+        clip = await stt(audio, file.filename or "clip.webm", file.content_type or "audio/webm", lang)
+        patch = normalise(await extract(f"{label(lang, field)}: {clip}"))  # hint which field this is
     if patch.get(field) not in (None, "", []):
         rec[field] = patch[field]
+    rec = normalise(rec)
     transcript = f"{row['transcript']} | {clip}"
     save(vid, transcript=transcript, record=json.dumps(rec, ensure_ascii=False))
-    return await respond(vid, transcript, rec)
+    return await respond(vid, transcript, rec, lang)
 
 
 @app.post("/api/visits/{vid}/confirm")
-async def confirm(vid: str, payload: dict):
-    """Step 5: 'Haan'. The body carries the record as shown on screen (after any keyboard edits)."""
-    load(vid)
+async def confirm(vid: str, payload: dict, request: Request):
+    """'Haan'. The body carries the record as shown on screen, after any keyboard edits."""
+    user = require_user(request, "worker")
+    load_own(vid, user)
     rec = normalise(payload.get("record") or {})
-    issues = [i for i in validate(rec) if i["kind"] == "missing"]
+    issues = validate(rec, user["lang"])  # missing required fields and impossible numbers both block saving
     if issues:
         raise HTTPException(422, issues[0]["say"])
     save(vid, status="confirmed", record=json.dumps(rec, ensure_ascii=False))
@@ -377,62 +608,110 @@ async def confirm(vid: str, payload: dict):
 
 
 @app.delete("/api/visits/{vid}")
-def discard(vid: str):
+def discard(vid: str, request: Request):
+    user = require_user(request)
     con = db()
-    con.execute("DELETE FROM visits WHERE id=? AND status='draft'", (vid,))
+    con.execute("DELETE FROM visits WHERE id=? AND user_id=? AND status='draft'", (vid, user["id"]))
     con.commit()
     con.close()
     return {"ok": True}
 
 
-def confirmed_rows():
+def confirmed_rows(user, since=0):
+    """A worker sees her own visits; a supervisor sees every worker in her centre."""
     con = db()
-    rows = con.execute("SELECT * FROM visits WHERE status='confirmed' ORDER BY recorded_at DESC").fetchall()
+    if user["role"] == "supervisor":
+        rows = con.execute(
+            "SELECT v.*, u.name AS worker_name FROM visits v JOIN users u ON u.id=v.user_id "
+            "WHERE v.status='confirmed' AND u.centre_key=? AND v.recorded_at>=? ORDER BY v.recorded_at DESC",
+            (user["centre_key"], since)).fetchall()
+    else:
+        rows = con.execute(
+            "SELECT v.*, ? AS worker_name FROM visits v WHERE v.status='confirmed' AND v.user_id=? "
+            "AND v.recorded_at>=? ORDER BY v.recorded_at DESC", (user["name"], user["id"], since)).fetchall()
     con.close()
-    return [{"id": r["id"], "recorded_at": r["recorded_at"], **json.loads(r["record"])} for r in rows]
+    return [{"id": r["id"], "recorded_at": r["recorded_at"], "worker": r["worker_name"], **json.loads(r["record"])}
+            for r in rows]
+
+
+def month_start():
+    t = time.localtime()
+    return time.mktime((t.tm_year, t.tm_mon, 1, 0, 0, 0, 0, 0, -1))
 
 
 @app.get("/api/visits")
-def list_visits():
-    return confirmed_rows()
+def list_visits(request: Request):
+    return confirmed_rows(require_user(request))
+
+
+@app.get("/api/team")
+def team(request: Request):
+    """Supervisor view: each worker in her centre, visits this month and the last visit."""
+    user = require_user(request, "supervisor")
+    con = db()
+    rows = con.execute(
+        "SELECT u.id, u.name, u.lang, "
+        "(SELECT COUNT(*) FROM visits v WHERE v.user_id=u.id AND v.status='confirmed' AND v.recorded_at>=?) AS month, "
+        "(SELECT MAX(recorded_at) FROM visits v WHERE v.user_id=u.id AND v.status='confirmed') AS last "
+        "FROM users u WHERE u.role='worker' AND u.centre_key=? ORDER BY month DESC, u.name",
+        (month_start(), user["centre_key"])).fetchall()
+    con.close()
+    return {"centre": user["centre"], "workers": [dict(r) for r in rows]}
 
 
 @app.get("/api/export.csv")
-def export_csv():
+def export_csv(request: Request):
+    user = require_user(request)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["date", *FIELDS])
-    for r in confirmed_rows():
-        w.writerow([time.strftime("%Y-%m-%d", time.localtime(r["recorded_at"])),
+    w.writerow(["date", "worker", *FIELDS])
+    for r in confirmed_rows(user):
+        w.writerow([time.strftime("%Y-%m-%d", time.localtime(r["recorded_at"])), r["worker"],
                     *[", ".join(r[f]) if isinstance(r[f], list) else ("" if r[f] is None else r[f]) for f in FIELDS]])
     return Response("﻿" + buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": "attachment; filename=boldidi_visits.csv"})
 
 
+FONTS_LINK = ("https://fonts.googleapis.com/css2?family=Mukta:wght@400;700;800&family=Noto+Sans+Kannada:wght@400;700"
+              "&family=Noto+Sans+Tamil:wght@400;700&family=Noto+Sans+Telugu:wght@400;700&family=Noto+Sans+Bengali:wght@400;700&display=swap")
+
+
 @app.get("/register", response_class=HTMLResponse)
-def register(centre: str = "", worker: str = ""):
-    """Printable monthly register. The browser's Print -> Save as PDF makes the PDF (no PDF library needed)."""
-    e = html.escape
-    rows = confirmed_rows()
+def register(request: Request):
+    """Printable monthly register in the user's language. Print -> Save as PDF makes the PDF."""
+    user = require_user(request)
+    lang = user["lang"]
+    t, f, e = L(lang)["register"], L(lang)["fields"], html.escape
+    sup = user["role"] == "supervisor"
+    rows = confirmed_rows(user, since=month_start())
     cell = lambda v: "" if v is None else e(", ".join(v) if isinstance(v, list) else str(v))
+    head = [t["date"]] + ([t["worker"]] if sup else []) + [f[k] for k in FIELDS]
     body = "".join(
-        f"<tr><td>{time.strftime('%d-%m-%Y', time.localtime(r['recorded_at']))}</td>"
-        f"<td><b>{cell(r['child_name'])}</b></td><td>{cell(r['mother_name'])}</td><td>{cell(r['age_months'])}</td>"
-        f"<td>{cell(r['weight_kg'])}</td><td>{cell(r['height_cm'])}</td><td>{cell(r['vaccines_done'])}</td>"
-        f"<td><b>{cell(r['vaccines_pending'])}</b></td><td>{cell(r['nutrition_status'])}</td></tr>" for r in rows)
-    return f"""<!doctype html><html lang="hi"><head><meta charset="utf-8"><title>मासिक रजिस्टर</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;700;800&display=swap">
-<style>@page{{size:A4 landscape;margin:14mm}}body{{font-family:Mukta,sans-serif;color:#12211D;margin:24px}}
-h1{{margin:0;font-size:26px}}.meta{{display:flex;gap:32px;margin:6px 0 14px;font-size:15px}}
-table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{border:1px solid #12211D;padding:6px 8px;text-align:left}}
+        "<tr><td>" + time.strftime("%d-%m-%Y", time.localtime(r["recorded_at"])) + "</td>"
+        + (f"<td>{cell(r['worker'])}</td>" if sup else "")
+        + f"<td>{cell(r['mother_name'])}</td>"
+        + f"<td><b>{cell(r['child_name'])}</b></td><td>{cell(r['age_months'])}</td><td>{cell(r['weight_kg'])}</td>"
+        + f"<td>{cell(r['height_cm'])}</td><td>{cell(r['vaccines_done'])}</td><td><b>{cell(r['vaccines_pending'])}</b></td>"
+        + f"<td>{cell(r['nutrition_status'])}</td></tr>" for r in rows)
+    who = "" if sup else f"<span>{t['worker']}: <b>{e(user['name'])}</b></span>"
+    return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{t['title']}</title><link rel="stylesheet" href="{FONTS_LINK}">
+<style>@page{{size:A4 landscape;margin:14mm}}body{{font-family:Mukta,'Noto Sans Kannada','Noto Sans Tamil','Noto Sans Telugu','Noto Sans Bengali',sans-serif;color:#12211D;margin:24px}}
+h1{{margin:0;font-size:26px}}.meta{{display:flex;flex-wrap:wrap;gap:12px 32px;margin:6px 0 14px;font-size:15px}}
+.wrap{{overflow-x:auto}}table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{border:1px solid #12211D;padding:6px 8px;text-align:left}}
 th{{background:#E3F1EC}}.sign{{display:flex;gap:80px;margin-top:56px}}.sign div{{flex:1;border-top:1.5px solid #12211D;padding-top:6px;font-weight:700}}
 @media print{{button{{display:none}}}}</style></head><body>
-<button onclick="print()" style="float:right;font:inherit;padding:8px 16px">PDF / प्रिंट</button>
-<div style="color:#0B6B57;font-weight:700">बोल दीदी</div><h1>मासिक रजिस्टर · {time.strftime('%m-%Y')}</h1>
-<div class="meta"><span>केंद्र: <b>{e(centre) or '________'}</b></span><span>कार्यकर्ता: <b>{e(worker) or '________'}</b></span><span>कुल विज़िट: <b>{len(rows)}</b></span></div>
-<table><tr><th>तारीख</th><th>बच्चे का नाम</th><th>माँ का नाम</th><th>उम्र (महीने)</th><th>वज़न (किलो)</th><th>लंबाई (सेमी)</th><th>टीके लगे</th><th>टीके बाकी</th><th>पोषण स्थिति</th></tr>{body}</table>
-<p style="font-size:13px;color:#4A5A55">हर लाइन कार्यकर्ता की आवाज़ से बनी है और उसने सुनकर “हाँ” कहा है। आवाज़ की रिकॉर्डिंग जाँच के लिए सेव है।</p>
-<div class="sign"><div>कार्यकर्ता के हस्ताक्षर</div><div>पर्यवेक्षक के हस्ताक्षर और तारीख</div></div></body></html>"""
+<button onclick="print()" style="float:right;font:inherit;padding:8px 16px">{t['print']}</button>
+<div style="color:#0B6B57;font-weight:700">Bol Didi · बोल दीदी</div><h1>{t['title']} · {time.strftime('%m-%Y')}</h1>
+<div class="meta"><span>{t['centre']}: <b>{e(user['centre'])}</b></span>{who}<span>{t['total']}: <b>{len(rows)}</b></span></div>
+<div class="wrap"><table><tr>{''.join(f'<th>{e(h)}</th>' for h in head)}</tr>{body}</table></div>
+<p style="font-size:13px;color:#4A5A55">{t['note']}</p>
+<div class="sign"><div>{t['signWorker']}</div><div>{t['signSupervisor']}</div></div></body></html>"""
 
 
-app.mount("/", StaticFiles(directory=BASE / "static", html=True), name="static")
+@app.get("/app")
+def app_page():
+    return FileResponse(STATIC / "app.html")
+
+
+app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")
