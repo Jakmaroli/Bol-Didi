@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B6B57">
+<title>बोल दीदी</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--bg:#F4F7F5;--card:#fff;--ink:#12211D;--muted:#4A5A55;--line:#D6DEDA;--green:#0B6B57;--green-d:#0B3F35;
+--tint:#E3F1EC;--amber:#A84A00;--amber-d:#7A3600;--amber-t:#FFF1E0;--red:#B3261E;--red-d:#8C1D18;--red-t:#FCEEEC}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Mukta,system-ui,sans-serif;font-size:18px}
+button{font:inherit;cursor:pointer}
+.screen{display:none;min-height:100dvh;max-width:480px;margin:0 auto;flex-direction:column}
+.screen.on{display:flex}
+header{height:60px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;background:var(--card);border-bottom:1px solid var(--line)}
+.brand{font-size:24px;font-weight:800;color:var(--green)}
+.pill{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--tint);color:#084F40;font-size:15px;font-weight:600}
+.pill.off{background:var(--amber-t);color:var(--amber-d)}
+.grow{flex:1}
+.center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:0 24px;text-align:center}
+.mic{width:184px;height:184px;border-radius:50%;border:none;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 14px #CFE6DE}
+.big{font-size:44px;font-weight:800;line-height:1.1}
+.muted{color:var(--muted)}
+.card{margin:0 16px;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.btn{min-height:60px;border-radius:16px;border:2px solid var(--green);background:var(--card);color:var(--green);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 18px;width:100%}
+.btn.primary{background:var(--green);color:#fff;min-height:68px;font-size:25px;font-weight:800}
+.btn.amber{border-color:var(--amber);color:var(--amber-d)}
+.btn:disabled{background:#DCE3E0;border-color:#DCE3E0;color:var(--muted)}
+.foot{padding:14px 16px 22px;display:flex;flex-direction:column;gap:10px}
+/* recording */
+#s-rec{background:var(--green-d);color:#fff}
+#s-rec header{background:transparent;border:none}
+#s-rec .brand{color:#fff}
+.stop{width:132px;height:132px;border-radius:50%;border:none;background:#fff;color:var(--green-d);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px #1E5B4E}
+.bar{width:100%;height:8px;border-radius:4px;background:#1E5B4E;overflow:hidden}
+.bar i{display:block;height:8px;background:#fff;width:0}
+.dot{width:14px;height:14px;border-radius:50%;background:#FFB86B;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.ghost{min-height:44px;padding:0 14px;border-radius:12px;border:2px solid #9CCFC0;background:transparent;color:#fff;font-size:17px;font-weight:600}
+/* confirm */
+.say{margin:14px 16px 0;padding:14px 14px 14px 16px;border-radius:16px;background:var(--green);color:#fff;display:flex;gap:12px;align-items:flex-start}
+.say.bad{background:var(--card);color:var(--ink);border:2px solid var(--red)}
+.say .t{flex:1;font-size:19px;line-height:1.4;font-weight:500}
+.round{flex-shrink:0;width:52px;height:52px;border-radius:50%;border:2px solid var(--green);background:#fff;color:var(--green);display:flex;align-items:center;justify-content:center}
+.rows{margin:12px 16px 0;border-radius:16px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.row{min-height:52px;padding:6px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #E6ECE9;width:100%;background:none;border-left:none;border-right:none;border-top:none;text-align:left;color:inherit}
+.row:last-child{border-bottom:none}
+.row .k{font-size:16px;color:var(--muted)}
+.row{cursor:pointer}
+.row .v{font-size:20px;font-weight:700;text-align:right;background:none;border:none;padding:0;color:inherit;font-family:inherit}
+.row .v.empty{font-size:17px;font-weight:600;color:var(--muted)}
+.row.bad{background:var(--red-t);border-top:2px solid var(--red);border-bottom:2px solid var(--red)}
+.row.bad .k,.row.bad .v{color:var(--red-d);font-weight:700}
+.row input{font:inherit;font-size:20px;font-weight:700;width:60%;padding:6px 10px;border:2px solid var(--green);border-radius:10px;text-align:right}
+.chip{display:inline-block;padding:3px 10px;border-radius:8px;background:var(--tint);color:#084F40;font-size:17px;font-weight:700;margin-left:6px}
+.chip.pend{background:var(--amber-t);color:var(--amber-d);border:1px dashed var(--amber)}
+.hint{padding:8px 20px 0;font-size:15px;color:var(--muted)}
+/* visits */
+.banner{margin:14px 16px 0;padding:12px 14px;border-radius:14px;background:var(--amber-t);border:1px solid var(--amber);color:var(--amber-d)}
+.day{padding:16px 20px 6px;font-size:16px;font-weight:700;color:var(--muted)}
+.visit{min-height:72px;padding:8px 14px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #E6ECE9;width:100%;background:none;border-left:none;border-right:none;border-top:none;text-align:left;color:inherit}
+.visit:last-child{border-bottom:none}
+.visit b{font-size:20px}
+.visit small{display:block;font-size:16px;color:var(--muted)}
+.tick{width:40px;height:40px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tick.wait{background:var(--amber-t);color:var(--amber-d);border:2px dashed var(--amber)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#busy{position:fixed;inset:0;background:rgba(11,63,53,.92);color:#fff;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-size:26px;font-weight:800;z-index:9}
+#busy.on{display:flex}
+#toast{position:fixed;left:16px;right:16px;bottom:18px;max-width:448px;margin:0 auto;padding:14px 16px;border-radius:14px;background:var(--ink);color:#fff;font-size:17px;display:none;z-index:10}
+</style>
+</head>
+<body>
+
+<!-- 1. RECORD -->
+<section class="screen on" id="s-home">
+  <header><div class="brand">बोल दीदी</div><div class="pill" id="net"></div></header>
+  <div id="demo" class="banner" style="display:none;font-size:15px;line-height:1.35"><b>Demo mode</b> (no API key): each recording returns one of three sample visits, including a missing weight and a misheard weight. Add SARVAM_API_KEY to use your real voice.</div>
+  <div class="grow center">
+    <button class="mic" id="b-mic" aria-label="बोलना शुरू करें">
+      <svg aria-hidden="true" width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg>
+    </button>
+    <div class="big" style="margin-top:12px">बोलिए</div>
+    <div class="muted" style="font-size:19px;line-height:1.4">बच्चे का नाम, उम्र, वज़न और टीके एक साथ बोलें</div>
+  </div>
+  <div class="card"><div class="muted" style="font-size:14px;font-weight:700">जैसे</div>
+    <div style="font-size:17px;line-height:1.45">“सुनीता की बेटी प्रिया, 18 महीने, 7.2 किलो, BCG और OPV हो गई, Pentavalent बाकी है।”</div></div>
+  <div class="foot"><button class="btn" id="b-visits" style="justify-content:space-between"><span>आज की विज़िट</span><span id="count" class="chip" style="background:var(--green);color:#fff">0</span></button></div>
+</section>
+
+<!-- 2. RECORDING -->
+<section class="screen" id="s-rec">
+  <header><div class="brand">बोल दीदी</div><button class="ghost" id="b-cancel">रद्द करें</button></header>
+  <div class="grow center">
+    <div style="display:flex;align-items:center;gap:10px;font-size:20px;font-weight:600;color:#CFE6DE"><span class="dot"></span><span>रिकॉर्ड हो रहा है</span></div>
+    <div class="big" id="rec-title">सुन रही हूँ…</div>
+    <div style="font-size:30px;font-weight:700"><span id="rec-t">0:00</span> <span style="font-size:20px;font-weight:500;color:#CFE6DE">/ 0:30</span></div>
+    <div class="bar"><i id="rec-bar"></i></div>
+    <div style="font-size:16px;color:#CFE6DE">एक बार में एक बच्चा, 30 सेकंड तक</div>
+  </div>
+  <div class="center" style="padding-bottom:32px;gap:14px">
+    <button class="stop" id="b-stop" aria-label="रिकॉर्डिंग रोकें"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="3"/></svg></button>
+    <div style="font-size:26px;font-weight:800">बस, हो गया</div>
+  </div>
+</section>
+
+<!-- 3. CONFIRM (also the missing-field state) -->
+<section class="screen" id="s-confirm">
+  <header><div class="brand">बोल दीदी</div><div class="muted" style="font-size:16px;font-weight:600">जाँच लीजिए</div></header>
+  <div class="say" id="say"><div class="t" id="say-t"></div>
+    <button class="round" id="b-replay" aria-label="फिर से सुनें"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button></div>
+  <div class="rows" id="rows"></div>
+  <div class="hint">कुछ गलत है? उस लाइन को छूकर ठीक करें</div>
+  <div class="grow"></div>
+  <div class="foot">
+    <button class="btn primary" id="b-fix" style="display:none"></button>
+    <button class="btn primary" id="b-yes">✓ हाँ, सही है</button>
+    <button class="btn amber" id="b-again">फिर से बोलें</button>
+  </div>
+</section>
+
+<!-- 4. VISITS -->
+<section class="screen" id="s-visits">
+  <header><div class="brand">बोल दीदी</div><div class="muted" style="font-size:16px;font-weight:600">विज़िट</div></header>
+  <div class="banner" id="q-banner" style="display:none"></div>
+  <div id="list"></div>
+  <div class="grow"></div>
+  <div class="foot">
+    <div class="two"><button class="btn" id="b-pdf">महीने का PDF</button><button class="btn" id="b-csv">CSV निकालें</button></div>
+    <button class="btn primary" id="b-next">अगला बच्चा बोलें</button>
+  </div>
+</section>
+
+<div id="busy"><div class="dot" style="width:22px;height:22px"></div><div id="busy-t">लिख रही हूँ…</div></div>
+<div id="toast"></div>
+<audio id="player"></audio>
+
+<script>
+// ---------- small helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const show = id => { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); window.scrollTo(0, 0); };
+const busy = (on, t) => { $('busy').classList.toggle('on', on); if (t) $('busy-t').textContent = t; };
+let toastT; const toast = m => { $('toast').textContent = m; $('toast').style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => $('toast').style.display = 'none', 4000); };
+
+// ---------- DOMAIN: labels for the record (change these for a different problem) ----------
+const FIELDS = [
+  ['mother_name', 'माँ का नाम'], ['child_name', 'बच्चे का नाम'], ['age_months', 'उम्र', 'महीने'],
+  ['weight_kg', 'वज़न', 'किलो'], ['height_cm', 'लंबाई', 'सेमी'], ['vaccines_done', 'टीके लगे'],
+  ['vaccines_pending', 'टीके बाकी'], ['nutrition_status', 'पोषण स्थिति'],
+];
+const REQUIRED = ['child_name', 'weight_kg'];
+const LISTS = ['vaccines_done', 'vaccines_pending'], NUMS = ['age_months', 'weight_kg', 'height_cm'];
+const label = f => FIELDS.find(x => x[0] === f)[1];
+
+// ---------- offline queue (IndexedDB) + drafts waiting for her "Haan" (localStorage) ----------
+const idb = new Promise((res, rej) => { const r = indexedDB.open('boldidi', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('queue', { keyPath: 'id' });
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const qtx = async (mode, fn) => { const db = await idb; return new Promise((res, rej) => { const st = db.transaction('queue', mode).objectStore('queue'); const rq = fn(st); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); };
+const qAdd = blob => qtx('readwrite', s => s.put({ id: Date.now() + '', blob, at: Date.now() / 1000 }));
+const qAll = () => qtx('readonly', s => s.getAll());
+const qDel = id => qtx('readwrite', s => s.delete(id));
+const drafts = { get: () => JSON.parse(localStorage.getItem('drafts') || '[]'), set: d => localStorage.setItem('drafts', JSON.stringify(d)) };
+
+// ---------- network ----------
+const post = async (url, blob, extra = {}) => { const fd = new FormData(); fd.append('file', blob, 'clip.webm');
+  for (const k in extra) fd.append(k, extra[k]);
+  const r = await fetch(url, { method: 'POST', body: fd }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.status); return r.json(); };
+let draining = false;
+async function drain() {            // send queued clips once signal is back
+  if (draining || !navigator.onLine) return; draining = true;
+  try { for (const item of await qAll()) {
+      const res = await post('/api/visits', item.blob, { recorded_at: item.at });
+      await qDel(item.id);
+      if (!res.unclear) { const d = drafts.get(); d.push({ ...res, audio_b64: '' }); drafts.set(d); }
+      toast(res.unclear ? 'एक रिकॉर्डिंग साफ़ नहीं थी, फिर से बोलें' : 'एक विज़िट तैयार है, जाँच लीजिए');
+  } } catch (e) { /* still offline or server down: keep the queue */ }
+  draining = false; refreshCounts(); if ($('s-visits').classList.contains('on')) renderVisits();
+}
+function netPill() { const on = navigator.onLine; $('net').className = 'pill' + (on ? '' : ' off'); $('net').textContent = on ? 'सिग्नल ठीक है' : 'सिग्नल नहीं है'; }
+addEventListener('online', () => { netPill(); drain(); }); addEventListener('offline', netPill);
+
+// ---------- recording ----------
+let rec, chunks, stream, tick, t0, fieldMode = null, cancelled = false;
+async function startRec(field = null) {
+  fieldMode = field; cancelled = false;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { toast('माइक की अनुमति दीजिए'); return; }
+  chunks = []; rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = onStop; rec.start();
+  $('rec-title').textContent = field ? `सिर्फ़ ${label(field)} बोलें` : 'सुन रही हूँ…';
+  t0 = Date.now(); show('s-rec');
+  tick = setInterval(() => { const s = (Date.now() - t0) / 1000;
+    $('rec-t').textContent = '0:' + String(Math.floor(s)).padStart(2, '0'); $('rec-bar').style.width = Math.min(100, s / 30 * 100) + '%';
+    if (s >= 30) stopRec(); }, 200);
+}
+function stopRec() { clearInterval(tick); if (rec && rec.state !== 'inactive') rec.stop(); stream && stream.getTracks().forEach(t => t.stop()); }
+async function onStop() {
+  if (cancelled) { show(fieldMode ? 's-confirm' : 's-home'); return; }
+  const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+  if (fieldMode) {                                  // she re-spoke one field
+    busy(true, 'लिख रही हूँ…');
+    try { openConfirm(await post(`/api/visits/${cur.id}/field`, blob, { field: fieldMode })); }
+    catch (e) { toast('नहीं हो पाया, फिर से कोशिश करें'); show('s-confirm'); }
+    busy(false); return;
+  }
+  if (!navigator.onLine) return queueIt(blob);
+  busy(true, 'लिख रही हूँ…');
+  try { const res = await post('/api/visits', blob, { recorded_at: Date.now() / 1000 }); busy(false);
+    if (res.unclear) { speak(res); toast(res.say); show('s-home'); } else openConfirm(res);
+  } catch (e) { busy(false); queueIt(blob); }
+}
+async function queueIt(blob) { await qAdd(blob); toast('जब सिग्नल आएगा, भेज देंगे'); refreshCounts(); renderVisits(); show('s-visits'); }
+
+// ---------- read-back + confirm ----------
+let cur = null;
+function speak(res) {
+  const p = $('player'); speechSynthesis.cancel();
+  if (res.audio_b64) { p.src = 'data:audio/wav;base64,' + res.audio_b64; p.play().catch(() => {}); }
+  else if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance(res.say); u.lang = 'hi-IN'; speechSynthesis.speak(u); } // fallback voice (mock mode / TTS down)
+}
+const missing = r => REQUIRED.filter(f => r[f] === null || r[f] === '' || r[f] === undefined);
+function openConfirm(res) { cur = res; renderConfirm(); show('s-confirm'); speak(res); }
+function fmt(f, v, unit) {
+  if (LISTS.includes(f)) return v.length ? v.map(x => `<span class="chip${f === 'vaccines_pending' ? ' pend' : ''}">${esc(x)}</span>`).join('') : null;
+  return v === null || v === '' || v === undefined ? null : esc(v) + (unit ? ' ' + unit : '');
+}
+function renderConfirm() {
+  const r = cur.record, bad = new Set((cur.issues || []).map(i => i.field)); missing(r).forEach(f => bad.add(f));
+  $('rows').innerHTML = FIELDS.map(([f, name, unit]) => { const v = fmt(f, r[f], unit);
+    return `<div class="row${bad.has(f) ? ' bad' : ''}" data-f="${f}"><span class="k">${name}</span><button class="v${v ? '' : ' empty'}" aria-label="${name} ठीक करें">${v || (bad.has(f) ? 'खाली है' : 'नहीं बोला गया')}</button></div>`; }).join('');
+  const first = [...bad][0], isBad = !!first;
+  $('say').className = 'say' + (isBad ? ' bad' : ''); $('say-t').textContent = cur.say;
+  $('b-fix').style.display = isBad ? '' : 'none'; if (isBad) { $('b-fix').textContent = `सिर्फ़ ${label(first)} बोलें`; $('b-fix').onclick = () => startRec(first); }
+  $('b-yes').className = 'btn' + (isBad ? '' : ' primary'); $('b-yes').disabled = missing(r).length > 0;
+}
+$('rows').onclick = e => {            // tap a row to fix it by keyboard
+  const row = e.target.closest('.row'); if (!row || row.querySelector('input')) return;
+  const f = row.dataset.f, r = cur.record, inp = document.createElement('input');
+  inp.value = LISTS.includes(f) ? r[f].join(', ') : (r[f] ?? ''); if (NUMS.includes(f)) inp.inputMode = 'decimal';
+  row.querySelector('.v').replaceWith(inp); inp.focus();
+  inp.onblur = () => { const t = inp.value.trim();
+    r[f] = LISTS.includes(f) ? t.split(',').map(s => s.trim()).filter(Boolean) : NUMS.includes(f) ? (t === '' || isNaN(+t) ? null : +t) : (t || null);
+    cur.issues = (cur.issues || []).filter(i => i.field !== f);       // she checked it by hand
+    const m = missing(r)[0];
+    cur.say = m ? `${label(m)} खाली है। कृपया सिर्फ़ ${label(m)} बोलें या लिखें।` : (cur.issues.length ? cur.say : 'ठीक कर दिया। क्या अब सही है?');
+    renderConfirm(); };
+  inp.onkeydown = ev => { if (ev.key === 'Enter') inp.blur(); };   // block body: returning false here would cancel typing
+};
+$('b-replay').onclick = () => speak(cur);
+$('b-yes').onclick = async () => { busy(true, 'सेव हो रहा है…');
+  try { const r = await fetch(`/api/visits/${cur.id}/confirm`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ record: cur.record }) });
+    if (!r.ok) throw new Error((await r.json()).detail);
+    drafts.set(drafts.get().filter(d => d.id !== cur.id)); toast('सेव हो गया'); await renderVisits(); show('s-visits');
+  } catch (e) { toast(e.message || 'सेव नहीं हुआ'); } busy(false); refreshCounts(); };
+$('b-again').onclick = () => { fetch(`/api/visits/${cur.id}`, { method: 'DELETE' }).catch(() => {}); drafts.set(drafts.get().filter(d => d.id !== cur.id)); startRec(); };
+
+// ---------- visits ----------
+const TICK = '<span class="tick"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+const WAIT = '<span class="tick wait"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>';
+const dayName = ts => { const d = new Date(ts * 1000), n = new Date(), s = d.toLocaleDateString('hi-IN', { day: 'numeric', month: 'long' });
+  return d.toDateString() === n.toDateString() ? 'आज, ' + s : s; };
+async function renderVisits() {
+  const queued = await qAll(), dr = drafts.get(); let saved = [];
+  try { saved = await (await fetch('/api/visits')).json(); localStorage.setItem('saved', JSON.stringify(saved)); }
+  catch (e) { saved = JSON.parse(localStorage.getItem('saved') || '[]'); }
+  $('q-banner').style.display = queued.length ? '' : 'none';
+  $('q-banner').innerHTML = `<b>${navigator.onLine ? 'भेज रहे हैं…' : 'अभी सिग्नल नहीं है'}</b><br>जब सिग्नल आएगा, भेज देंगे। ${queued.length} विज़िट बाकी।`;
+  let h = '';
+  if (queued.length || dr.length) { h += '<div class="day">बाकी काम</div><div class="rows" style="margin-top:0">';
+    h += queued.map(() => `<div class="visit"><span><b>आवाज़ सेव है</b><small style="color:var(--amber-d);font-weight:600">भेजना बाकी</small></span>${WAIT}</div>`).join('');
+    h += dr.map(d => `<button class="visit" data-draft="${esc(d.id)}"><span><b>${esc(d.record.child_name || 'नाम नहीं मिला')}</b><small style="color:var(--amber-d);font-weight:600">छूकर जाँच लीजिए</small></span>${WAIT}</button>`).join('') + '</div>'; }
+  const groups = {}; saved.forEach(v => (groups[dayName(v.recorded_at)] ||= []).push(v));
+  for (const day in groups) h += `<div class="day">${day}</div><div class="rows" style="margin-top:0">` + groups[day].map(v =>
+    `<div class="visit"><span><b>${esc(v.child_name)}</b>${v.mother_name ? ` <span class="muted" style="font-size:16px">· माँ ${esc(v.mother_name)}</span>` : ''}<small>${[v.age_months != null ? v.age_months + ' महीने' : '', v.weight_kg != null ? v.weight_kg + ' किलो' : '', v.vaccines_pending.length ? v.vaccines_pending.join(', ') + ' बाकी' : ''].filter(Boolean).map(esc).join(' · ')}</small></span>${TICK}</div>`).join('') + '</div>';
+  $('list').innerHTML = h || '<div class="center muted" style="padding:48px 24px">अभी कोई विज़िट नहीं है</div>';
+}
+$('list').onclick = e => { const b = e.target.closest('[data-draft]'); if (!b) return; const d = drafts.get().find(x => x.id === b.dataset.draft); if (d) openConfirm(d); };
+async function refreshCounts() { try { const today = new Date().toDateString(); const s = await (await fetch('/api/visits')).json();
+  $('count').textContent = s.filter(v => new Date(v.recorded_at * 1000).toDateString() === today).length; } catch (e) {} }
+
+// ---------- wiring ----------
+$('b-mic').onclick = () => startRec(); $('b-next').onclick = () => show('s-home');
+$('b-stop').onclick = stopRec; $('b-cancel').onclick = () => { cancelled = true; stopRec(); };
+$('b-visits').onclick = async () => { await renderVisits(); show('s-visits'); };
+$('b-pdf').onclick = () => window.open('/register', '_blank'); $('b-csv').onclick = () => location.href = '/api/export.csv';
+netPill(); refreshCounts(); drain();
+fetch('/api/health').then(r => r.json()).then(h => { if (h.mock) $('demo').style.display = ''; }).catch(() => {});
+</script>
+</body>
+</html>
