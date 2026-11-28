@@ -225,6 +225,7 @@ label.f input:focus{border-color:var(--accent);outline:none}
     <label class="f"><span data-t="centre"></span><input id="s-centre" maxlength="80"></label>
     <div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:16px;font-weight:600;color:var(--muted)"><span data-t="role"></span>
       <div class="roles"><button type="button" class="role" data-role="worker" aria-pressed="true" data-t="worker"></button><button type="button" class="role" data-role="supervisor" aria-pressed="false" data-t="supervisor"></button></div></div>
+    <label class="f" id="s-invite-wrap" hidden><span data-t="inviteCode"></span><input id="s-invite" autocomplete="off" maxlength="40"></label>
     <label class="f"><span data-t="pin"></span><input id="s-pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]*"></label>
     <div class="err" id="s-err" role="alert"></div>
     <button class="btn primary" type="submit" data-t="createAcc"></button>
@@ -381,7 +382,7 @@ $('side-langs').onclick = e => { const b = e.target.closest('[data-code]'); if (
 
 // ---------- network ----------
 // Errors reach the user only as translated keys; a 422 already carries a sentence in her language.
-const KNOWN = { wrongPin: 'wrongPin', locked: 'locked', phoneTaken: 'phoneTaken', badInput: 'badInput', tooLong: 'tooLong', sttFailed: 'speakAgainShort' };
+const KNOWN = { wrongPin: 'wrongPin', locked: 'locked', phoneTaken: 'phoneTaken', badInput: 'badInput', tooLong: 'tooLong', sttFailed: 'speakAgainShort', weakPin: 'weakPin', supervisorInvite: 'supervisorInvite', badName: 'badName', rateLimited: 'slowDown' };
 const errText = e => e.status === 422 ? e.message : t(KNOWN[e.message] || 'failed');
 async function api(url, opts = {}) {
   const r = await fetch(url, { credentials: 'same-origin', ...opts });
@@ -407,9 +408,9 @@ $('f-login').onsubmit = async e => { e.preventDefault(); $('l-err').textContent 
   try { const r = await jsonPost('/api/login', { phone: $('l-phone').value, pin: $('l-pin').value }); $('l-pin').value = ''; signedIn(r.user); }
   catch (err) { $('l-err').textContent = errText(err); } };
 let role = 'worker';
-$$('.role').forEach(b => b.onclick = () => { role = b.dataset.role; $$('.role').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$$('.role').forEach(b => b.onclick = () => { role = b.dataset.role; $$('.role').forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('s-invite-wrap').hidden = role !== 'supervisor'; });
 $('f-signup').onsubmit = async e => { e.preventDefault(); $('s-err').textContent = '';
-  const body = { name: $('s-name').value, phone: $('s-phone').value, centre: $('s-centre').value, pin: $('s-pin').value, role, lang: LANG };
+  const body = { name: $('s-name').value, phone: $('s-phone').value, centre: $('s-centre').value, pin: $('s-pin').value, role, lang: LANG, invite_code: role === 'supervisor' ? $('s-invite').value : '' };
   try { const r = await jsonPost('/api/signup', body); $('s-pin').value = ''; signedIn(r.user); }
   catch (err) { $('s-err').textContent = errText(err); } };
 $('to-signup').onclick = () => show('s-signup'); $('to-login').onclick = () => show('s-login');
@@ -578,20 +579,50 @@ function renderConfirm() {
   $('b-again').hidden = cur.mode !== 'draft'; $('b-edit').hidden = !ro; $('b-back').hidden = cur.mode === 'draft';
   $('c-hint').hidden = ro;
 }
+const VACCINES = ['BCG','OPV','Hepatitis B','Pentavalent','Rotavirus','PCV','IPV','MR','Measles','DPT','Td'];
+const NUTRI_OPTS = ['Normal','MAM','SAM'];
+function openVacEditor(f) {
+  const r = cur.record, row = $('rows').querySelector(`[data-f="${f}"]`), vEl = row.querySelector('.v');
+  const cur_list = Array.isArray(r[f]) ? [...r[f]] : [];
+  const wrap = document.createElement('div'); wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;padding:4px 0';
+  VACCINES.forEach(v => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = v;
+    b.className = 'iconbtn' + (cur_list.includes(v) ? ' selected' : '');
+    b.style.cssText = 'font-size:14px;padding:4px 10px;min-width:0;height:36px';
+    if (cur_list.includes(v)) b.setAttribute('aria-pressed','true');
+    b.onclick = () => { const on = cur_list.includes(v); if (on) cur_list.splice(cur_list.indexOf(v),1); else cur_list.push(v); b.className = 'iconbtn' + (cur_list.includes(v) ? ' selected' : ''); b.setAttribute('aria-pressed', String(!on)); r[f] = [...cur_list]; renderConfirm(); };
+    wrap.appendChild(b);
+  });
+  vEl.replaceWith(wrap); wrap.querySelector('button')?.focus();
+}
+function openNutriEditor() {
+  const r = cur.record, row = $('rows').querySelector('[data-f="nutrition_status"]'), vEl = row.querySelector('.v');
+  const wrap = document.createElement('div'); wrap.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+  NUTRI_OPTS.forEach(o => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = o;
+    b.className = 'btn' + (r.nutrition_status === o ? ' primary' : ''); b.style.cssText = 'flex:1;min-height:44px;font-size:16px';
+    b.onclick = () => { r.nutrition_status = o; renderConfirm(); };
+    wrap.appendChild(b);
+  });
+  vEl.replaceWith(wrap); wrap.querySelector('button')?.focus();
+}
 $('rows').onclick = e => {
   if (cur.mode === 'saved') return;
-  const row = e.target.closest('.row'); if (!row || row.querySelector('input')) return;
-  const f = row.dataset.f, r = cur.record, inp = document.createElement('input');
-  inp.value = LISTS.includes(f) ? (r[f] || []).join(', ') : (r[f] ?? ''); if (NUMS.includes(f)) inp.inputMode = 'decimal';
+  const row = e.target.closest('.row'); if (!row || row.querySelector('input, div')) return;
+  const f = row.dataset.f, r = cur.record;
+  if (f === 'vaccines_done' || f === 'vaccines_pending') { openVacEditor(f); return; }
+  if (f === 'nutrition_status') { openNutriEditor(); return; }
+  const inp = document.createElement('input');
+  inp.value = r[f] ?? ''; if (NUMS.includes(f)) inp.inputMode = 'decimal';
   inp.setAttribute('aria-label', fl(f)); row.querySelector('.v').replaceWith(inp); inp.focus();
   inp.onblur = () => { const v = inp.value.trim();
-    r[f] = LISTS.includes(f) ? v.split(',').map(s => s.trim()).filter(Boolean) : NUMS.includes(f) ? (v === '' || isNaN(+v) ? null : +v) : (v || null);
+    r[f] = NUMS.includes(f) ? (v === '' || isNaN(+v) ? null : +v) : (v || null);
     cur.issues = (cur.issues || []).filter(i => i.field !== f);
     const m = blocking(r)[0];
     cur.say = !m ? (cur.issues.length ? cur.say : t('fixedAsk'))
       : missing(r).includes(m) ? t('missingTyped', { f: fl(m) }) : D().say.range.replace(/\{f\}/g, fl(m)).replace('{v}', r[m]);
     renderConfirm(); };
-  inp.onkeydown = ev => { if (ev.key === 'Enter') inp.blur(); };   // block body: returning false here would cancel typing
+  inp.onkeydown = ev => { if (ev.key === 'Enter') inp.blur(); };
 };
 $('b-replay').onclick = () => cur.say ? speak(cur) : sayIn(LANG, $('say-t').textContent);
 $('b-yes').onclick = async () => { busy(true, t('saving'));

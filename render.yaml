@@ -9,3 +9,5 @@ services:
     envVars:
       - key: SARVAM_API_KEY
         sync: false
+      - key: SUPERVISOR_CODE
+        sync: false

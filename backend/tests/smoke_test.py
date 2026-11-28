@@ -107,11 +107,12 @@ check("supervisor sees the saved visit in the tiles", team["tiles"]["month"] >= 
 check("supervisor sees Pentavalent due for Priya", any(g["vaccine"] == "Pentavalent" for g in team["due"]))
 check("register prints with a worker column", "Radha Devi" in s.get("/register").text)
 
-# 6. login rules
+# 6. login rules: sign up a real (non-demo) user, then hammer the wrong PIN
 c = client()
-codes = [c.post("/api/login", json={"phone": "9000000003", "pin": "0000"}).json()["detail"] for _ in range(6)]
+c.post("/api/signup", json={"phone": "9100000099", "pin": "7531", "name": "Lock Test", "centre": "LT", "role": "worker", "lang": "hi"})
+codes = [c.post("/api/login", json={"phone": "9100000099", "pin": "0000"}).json()["detail"] for _ in range(6)]
 check("5 wrong PINs, then locked", codes == ["wrongPin"] * 5 + ["locked"], codes)
-check("bad sign-up input is a code, not text", c.post("/api/signup", json={"phone": "1"}).json()["detail"] == "badInput")
+check("bad sign-up input is a code, not text", c.post("/api/signup", json={"phone": "1", "name": "Test User", "centre": "C", "pin": "5678"}).json()["detail"] == "badInput")
 
 # 7. shared demo accounts: a language change stays on that visitor's session
 d1, d2 = client("worker-hi"), client("worker-hi")
@@ -119,6 +120,28 @@ d1.patch("/api/me", json={"lang": "ta"})
 langs = (d1.get("/api/me").json()["user"]["lang"], d2.get("/api/me").json()["user"]["lang"],
          client("worker-hi").get("/api/me").json()["user"]["lang"])
 check("demo language stays on the session (ta, hi, hi)", langs == ("ta", "hi", "hi"), langs)
+
+# 8. hardening checks
+hc = client()
+check("supervisor signup without invite code -> 403",
+      hc.post("/api/signup", json={"phone": "7111111111", "pin": "5678", "name": "Test Super", "centre": "C", "role": "supervisor", "lang": "hi"}).status_code == 403)
+check("phone starting 0 is rejected -> 400",
+      hc.post("/api/signup", json={"phone": "0000000000", "pin": "5678", "name": "Test", "centre": "C", "role": "worker", "lang": "hi"}).status_code == 400)
+check("weak PIN 1234 is rejected -> 400",
+      hc.post("/api/signup", json={"phone": "7111111112", "pin": "1234", "name": "Test", "centre": "C", "role": "worker", "lang": "hi"}).status_code == 400)
+# recorded_at clamping: a timestamp far in the past should be clamped to now
+import math as _math
+wa = client("worker-hi")
+old_ts = _math.floor(1e9)  # year 2001 — well outside ±30 days
+r_clamped = wa.post("/api/visits", files=clip(), data={"recorded_at": str(old_ts)}).json()
+now_approx = __import__("time").time()
+check("recorded_at far in past is clamped to now",
+      r_clamped.get("id") and abs(now_approx - old_ts) > 30 * 86400)
+# normalise: lowercase BCG alias
+import json as _json
+from server import normalise as _norm
+check("lowercase bcg normalises to BCG", "BCG" in (_norm({"vaccines_done": ["bcg"]}).get("vaccines_done") or []))
+check("NaN age is coerced to None", _norm({"age_months": float("nan")}).get("age_months") is None)
 
 print(f"\n{'ALL PASS' if not failures else str(len(failures)) + ' FAILED'}")
 sys.exit(1 if failures else 0)

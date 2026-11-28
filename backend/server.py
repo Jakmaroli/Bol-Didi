@@ -27,6 +27,7 @@ import os
 import re
 import secrets
 import sqlite3
+import math
 import time
 import uuid
 from pathlib import Path
@@ -60,6 +61,7 @@ _load_env()
 
 SARVAM_KEY = os.getenv("SARVAM_API_KEY", "")
 MOCK = not SARVAM_KEY
+SUPERVISOR_CODE = os.getenv("SUPERVISOR_CODE", "")
 SEED_DEMO = os.getenv("SEED_DEMO", "1") != "0"   # demo accounts + one-tap demo login
 DEFAULT_LANG = os.getenv("DEFAULT_LANG", "hi")
 
@@ -142,21 +144,61 @@ def label(lang, field):
     return L(lang)["fields"][field]
 
 
+def clean_name(raw) -> str | None:
+    if not isinstance(raw, str):
+        return None
+    s = re.sub(r"[^\w\s.'\-̀-ͯऀ-෿฀-໿က-႟]", "", raw, flags=re.UNICODE)
+    s = " ".join(s.split())
+    return s if re.search(r'\w', s, re.UNICODE) else None
+
+
 def normalise(rec: dict) -> dict:
     """Force the LLM output into the schema; drop anything outside it."""
+    _vac_lower = {v.lower(): v for v in VACCINES}
+    _vac_alias = {"polio": "OPV", "khasra": "Measles", "penta": "Pentavalent",
+                  "measles1": "Measles-1", "measles2": "Measles-2",
+                  "pentavalent1": "Pentavalent-1", "pentavalent2": "Pentavalent-2", "pentavalent3": "Pentavalent-3",
+                  "opv0": "OPV-0", "opv1": "OPV-1", "opv2": "OPV-2", "opv3": "OPV-3"}
+    _nutr_lower = {x.lower(): x for x in ("Normal", "MAM", "SAM")}
+
+    def _safe_num(v):
+        try:
+            f = float(v)
+            if math.isnan(f) or math.isinf(f):
+                return None
+            return f
+        except (TypeError, ValueError):
+            return None
+
+    def _norm_vac(lst):
+        out = []
+        for x in (lst or []):
+            if not isinstance(x, str):
+                continue
+            key = x.strip().lower().replace("-", "").replace(" ", "")
+            if x.strip() in VACCINES:
+                out.append(x.strip())
+            elif x.strip().lower() in _vac_lower:
+                out.append(_vac_lower[x.strip().lower()])
+            elif key in _vac_alias:
+                out.append(_vac_alias[key])
+        return out
+
     out = {}
     for f in FIELDS:
         v = rec.get(f)
         if f in ("vaccines_done", "vaccines_pending"):
-            v = [x for x in (v or []) if x in VACCINES]
+            v = _norm_vac(v)
         elif f == "age_months":
-            v = int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+            n = _safe_num(v)
+            v = int(n) if n is not None and isinstance(v, (int, float)) and not isinstance(v, bool) else (int(n) if n is not None else None)
         elif f in ("weight_kg", "height_cm"):
-            v = round(float(v), 1) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+            n = _safe_num(v)
+            v = round(n, 1) if n is not None else None
         elif f == "nutrition_status":
-            v = v if v in ("Normal", "MAM", "SAM") else None
+            v = _nutr_lower.get(str(v).strip().lower()) if isinstance(v, str) else None
         else:
-            v = v.strip()[:80] if isinstance(v, str) and v.strip() else None
+            v = clean_name(v) if isinstance(v, str) else None
         out[f] = v
     out["vaccines_pending"] = [x for x in out["vaccines_pending"] if x not in out["vaccines_done"]]
     return out
@@ -222,6 +264,21 @@ def samples_for(lang):
 
 _mock_n: dict = {}        # (user id, language) -> how many demo recordings so far
 _mock_by_visit: dict = {}  # visit id -> the demo sample it came from
+
+# In-memory rate limits: {bucket_key: [timestamp, ...]}
+_rl: dict = {}
+
+def _rl_check(key: str, limit: int, window: int):
+    now = time.time()
+    times = [t for t in _rl.get(key, []) if now - t < window]
+    if len(times) >= limit:
+        raise HTTPException(429, "slowDown")
+    times.append(now)
+    _rl[key] = times
+
+def _ip(request: Request) -> str:
+    xff = request.headers.get("x-forwarded-for", "")
+    return xff.split(",")[0].strip() or request.client.host or "unknown"
 
 
 def mock_next(user_id, lang):
@@ -313,6 +370,8 @@ def init_db():
     cols = {r["name"] for r in con.execute("PRAGMA table_info(visits)")}
     if "user_id" not in cols:  # databases made before login existed
         con.execute("ALTER TABLE visits ADD COLUMN user_id INTEGER")
+    if "session_token" not in cols:
+        con.execute("ALTER TABLE visits ADD COLUMN session_token TEXT")
     con.commit()
     con.close()
 
@@ -447,14 +506,24 @@ def health():
 
 @app.post("/api/signup")
 def signup(payload: dict, request: Request):
-    name = str(payload.get("name", "")).strip()[:60]
-    centre = str(payload.get("centre", "")).strip()[:80]
+    _rl_check(f"signup:{_ip(request)}", 5, 3600)
+    name = clean_name(str(payload.get("name", "")))
+    centre = clean_name(str(payload.get("centre", "")))
     phone = re.sub(r"\D", "", str(payload.get("phone", "")))
     pin, role = str(payload.get("pin", "")), payload.get("role")
     lang = payload.get("lang") if payload.get("lang") in LANGS else DEFAULT_LANG
-    if not (name and centre and re.fullmatch(r"\d{10}", phone) and re.fullmatch(r"\d{4}", pin)
-            and role in ("worker", "supervisor")):
+    invite = str(payload.get("invite_code", "")).strip()
+    if not (name and centre):
+        raise HTTPException(400, "badName")
+    if not re.fullmatch(r"[6-9]\d{9}", phone):
         raise HTTPException(400, "badInput")
+    if not (re.fullmatch(r"\d{4}", pin) and role in ("worker", "supervisor")):
+        raise HTTPException(400, "badInput")
+    if pin in ("1111","2222","3333","4444","5555","6666","7777","8888","9999","0000","1234","4321","0123","9876"):
+        raise HTTPException(400, "weakPin")
+    if role == "supervisor":
+        if not SUPERVISOR_CODE or invite != SUPERVISOR_CODE:
+            raise HTTPException(403, "supervisorInvite")
     con = db()
     try:
         uid = create_user(con, name, phone, pin, role, centre, lang)
@@ -469,19 +538,20 @@ def signup(payload: dict, request: Request):
 
 @app.post("/api/login")
 def login(payload: dict, request: Request):
+    _rl_check(f"login:{_ip(request)}", 20, 900)
     phone = re.sub(r"\D", "", str(payload.get("phone", "")))
     pin = str(payload.get("pin", ""))
     now = time.time()
     con = db()
     u = con.execute("SELECT * FROM users WHERE phone=?", (phone,)).fetchone()
-    if u and u["locked_until"] > now:
+    if u and not u["demo"] and u["locked_until"] > now:
         con.close()
         raise HTTPException(429, "locked")
     ok = bool(u) and hmac.compare_digest(hash_pin(pin, u["salt"])[0], u["pin_hash"])
     if not u:
         hash_pin(pin)  # same work either way, so timing doesn't reveal which numbers exist
     if not ok:
-        if u:
+        if u and not u["demo"]:
             failed = u["failed"] + 1
             lock = now + LOCK_SECONDS if failed >= LOCK_AFTER else 0
             con.execute("UPDATE users SET failed=?, locked_until=? WHERE id=?", (0 if lock else failed, lock, u["id"]))
@@ -557,7 +627,11 @@ MAX_AUDIO = 5_000_000  # about 30 s of audio is far below this
 async def create_visit(request: Request, file: UploadFile = File(...), recorded_at: float = Form(0)):
     """A new voice note -> transcript -> record -> read-back, in the worker's language."""
     user = require_user(request, "worker")
+    _rl_check(f"visits:{user['id']}", 40, 3600)
     lang = user["lang"]
+    ct = (file.content_type or "").lower()
+    if not (ct.startswith("audio/") or ct in ("video/webm", "video/mp4")):
+        raise HTTPException(415, "badInput")
     audio = await file.read()
     if len(audio) > MAX_AUDIO:
         raise HTTPException(413, "tooLong")
@@ -573,14 +647,22 @@ async def create_visit(request: Request, file: UploadFile = File(...), recorded_
     else:
         transcript = await stt(audio, file.filename or "clip.webm", file.content_type or "audio/webm", lang)
         if len(transcript.split()) < 3:
+            try: (AUDIO / f"{vid}{ext}").unlink(missing_ok=True)
+            except Exception: pass
             return JSONResponse({"id": vid, "unclear": True, "transcript": transcript,
                                  "say": s["unclear"], "audio_b64": await tts(s["unclear"], lang)})
         rec = normalise(await extract(transcript))
         if not any(v for v in rec.values()):
+            try: (AUDIO / f"{vid}{ext}").unlink(missing_ok=True)
+            except Exception: pass
             return JSONResponse({"id": vid, "unclear": True, "transcript": transcript,
                                  "say": s["nothing"], "audio_b64": await tts(s["nothing"], lang)})
-    save(vid, user_id=user["id"], recorded_at=recorded_at or time.time(), status="draft",
-         transcript=transcript, record=json.dumps(rec, ensure_ascii=False), audio_file=f"{vid}{ext}")
+    now = time.time()
+    if recorded_at and not (now - 30 * 86400 <= recorded_at <= now + 600):
+        recorded_at = now
+    save(vid, user_id=user["id"], recorded_at=recorded_at or now, status="draft",
+         transcript=transcript, record=json.dumps(rec, ensure_ascii=False),
+         audio_file=f"{vid}{ext}", session_token=user.get("session"))
     return await respond(vid, transcript, rec, lang)
 
 
@@ -588,6 +670,7 @@ async def create_visit(request: Request, file: UploadFile = File(...), recorded_
 async def speak_field(vid: str, request: Request, field: str = Form(...), file: UploadFile = File(...)):
     """Missing or misheard field: she speaks only that field, and it is merged in."""
     user = require_user(request, "worker")
+    _rl_check(f"visits:{user['id']}", 40, 3600)
     lang = user["lang"]
     if field not in FIELDS:
         raise HTTPException(400, "badInput")
@@ -641,9 +724,14 @@ async def update_visit(vid: str, payload: dict, request: Request):
 def discard(vid: str, request: Request):
     user = require_user(request)
     con = db()
+    row = con.execute("SELECT audio_file FROM visits WHERE id=? AND user_id=? AND status='draft'",
+                      (vid, user["id"])).fetchone()
     con.execute("DELETE FROM visits WHERE id=? AND user_id=? AND status='draft'", (vid, user["id"]))
     con.commit()
     con.close()
+    if row and row["audio_file"]:
+        try: (AUDIO / row["audio_file"]).unlink(missing_ok=True)
+        except Exception: pass
     return {"ok": True}
 
 
@@ -655,6 +743,11 @@ def confirmed_rows(user, since=0):
             "SELECT v.*, u.name AS worker_name, u.id AS worker_id FROM visits v JOIN users u ON u.id=v.user_id "
             "WHERE v.status='confirmed' AND u.centre_key=? AND v.recorded_at>=? ORDER BY v.recorded_at DESC",
             (user["centre_key"], since)).fetchall()
+    elif user.get("demo") and user.get("session"):
+        rows = con.execute(
+            "SELECT v.*, ? AS worker_name, v.user_id AS worker_id FROM visits v WHERE v.status='confirmed' AND v.user_id=? "
+            "AND v.session_token=? AND v.recorded_at>=? ORDER BY v.recorded_at DESC",
+            (user["name"], user["id"], user["session"], since)).fetchall()
     else:
         rows = con.execute(
             "SELECT v.*, ? AS worker_name, v.user_id AS worker_id FROM visits v WHERE v.status='confirmed' AND v.user_id=? "
