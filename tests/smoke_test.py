@@ -1,0 +1,123 @@
+"""Smoke tests for Bol Didi. No API key, no browser, no network: runs in demo mode.
+
+    python tests/smoke_test.py
+
+Checks the pages and PWA files are served, every language has the same text keys,
+and the API keeps workers, supervisors and demo visitors apart.
+"""
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+os.environ.pop("SARVAM_API_KEY", None)
+os.environ["SEED_DEMO"] = "1"
+
+# run against a throwaway database, never the real data/ folder
+_tmp = tempfile.mkdtemp()
+import server  # noqa: E402
+
+server.DATA = Path(_tmp)
+server.AUDIO = server.DATA / "audio"
+server.AUDIO.mkdir(parents=True, exist_ok=True)
+server.DB_PATH = server.DATA / "test.sqlite3"
+server.init_db()
+server.seed_demo()
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+failures = []
+
+
+def check(name, cond, detail=""):
+    print(("PASS " if cond else "FAIL ") + name + (f"  ({detail})" if detail and not cond else ""))
+    if not cond:
+        failures.append(name)
+
+
+def client(who=None):
+    c = TestClient(server.app)
+    if who:
+        assert c.post("/api/demo-login", json={"who": who}).status_code == 200
+    return c
+
+
+def clip():
+    return {"file": ("clip.webm", b"\x1aE\xdf\xa3" + b"\0" * 400, "audio/webm")}
+
+
+anon = client()
+
+# 1. pages and files
+for path in ["/", "/app", "/i18n.json", "/manifest.webmanifest", "/sw.js", "/tokens.css",
+             "/og.png", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png"]:
+    r = anon.get(path)
+    check(f"GET {path} -> 200", r.status_code == 200, r.status_code)
+health = anon.get("/api/health").json()
+check("no key -> demo mode (mock: true)", health["mock"] is True)
+check("manifest has the right type", anon.get("/manifest.webmanifest").headers["content-type"].startswith("application/manifest+json"))
+check("logged-out start-up check answers quietly", anon.get("/api/me?soft=1").json()["user"] is None)
+
+# 2. every language has the same keys as Hindi
+i18n = json.loads((ROOT / "static" / "i18n.json").read_text(encoding="utf-8"))
+
+
+def keys(o, p=""):
+    return {p} if not isinstance(o, dict) else set().union(*[keys(v, f"{p}.{k}") for k, v in o.items()])
+
+
+base = keys(i18n["hi"])
+for lang in [l["code"] for l in i18n["langs"]]:
+    missing, extra = base - keys(i18n[lang]), keys(i18n[lang]) - base
+    check(f"i18n {lang}: same keys as hi", not missing and not extra, f"missing {sorted(missing)[:5]} extra {sorted(extra)[:5]}")
+
+# 3. the demo cycle: complete, then missing weight, then misheard weight
+a = client("worker-hi")
+v1 = a.post("/api/visits", files=clip()).json()
+v2 = a.post("/api/visits", files=clip()).json()
+v3 = a.post("/api/visits", files=clip()).json()
+check("demo visit 1 is complete", not v1["issues"], v1["issues"])
+check("demo visit 2 is missing the weight", [i["kind"] for i in v2["issues"]] == ["missing"])
+check("demo visit 3 has an impossible weight", [i["kind"] for i in v3["issues"]] == ["range"])
+r = a.post(f"/api/visits/{v2['id']}/field", data={"field": "weight_kg"}, files=clip()).json()
+check("re-speaking only the weight fills it in", r["record"]["weight_kg"] is not None and not r["issues"])
+check("confirming 72 kg is refused (422)", a.post(f"/api/visits/{v3['id']}/confirm", json={"record": v3["record"]}).status_code == 422)
+check("confirming the complete visit works", a.post(f"/api/visits/{v1['id']}/confirm", json={"record": v1["record"]}).status_code == 200)
+
+# 4. editing a saved visit
+rec = dict(v1["record"], height_cm=77)
+check("owner can correct a saved visit", a.patch(f"/api/visits/{v1['id']}", json={"record": rec}).status_code == 200)
+saved = [x for x in a.get("/api/visits").json() if x["id"] == v1["id"]][0]
+check("the correction is stored", saved["height_cm"] == 77)
+check("a correction to 72 kg is refused (422)", a.patch(f"/api/visits/{v1['id']}", json={"record": dict(rec, weight_kg=72)}).status_code == 422)
+
+# 5. who can see and change what
+b, s = client("worker-kn"), client("supervisor")
+check("another worker cannot confirm it (404)", b.post(f"/api/visits/{v1['id']}/confirm", json={"record": rec}).status_code == 404)
+check("another worker cannot edit it (404)", b.patch(f"/api/visits/{v1['id']}", json={"record": rec}).status_code == 404)
+check("another worker does not see it", all(x["id"] != v1["id"] for x in b.get("/api/visits").json()))
+check("a supervisor cannot record (403)", s.post("/api/visits", files=clip()).status_code == 403)
+check("a worker cannot open the team view (403)", a.get("/api/team").status_code == 403)
+team = s.get("/api/team").json()
+check("supervisor sees the saved visit in the tiles", team["tiles"]["month"] >= 1)
+check("supervisor sees Pentavalent due for Priya", any(g["vaccine"] == "Pentavalent" for g in team["due"]))
+check("register prints with a worker column", "Radha Devi" in s.get("/register").text)
+
+# 6. login rules
+c = client()
+codes = [c.post("/api/login", json={"phone": "9000000003", "pin": "0000"}).json()["detail"] for _ in range(6)]
+check("5 wrong PINs, then locked", codes == ["wrongPin"] * 5 + ["locked"], codes)
+check("bad sign-up input is a code, not text", c.post("/api/signup", json={"phone": "1"}).json()["detail"] == "badInput")
+
+# 7. shared demo accounts: a language change stays on that visitor's session
+d1, d2 = client("worker-hi"), client("worker-hi")
+d1.patch("/api/me", json={"lang": "ta"})
+langs = (d1.get("/api/me").json()["user"]["lang"], d2.get("/api/me").json()["user"]["lang"],
+         client("worker-hi").get("/api/me").json()["user"]["lang"])
+check("demo language stays on the session (ta, hi, hi)", langs == ("ta", "hi", "hi"), langs)
+
+print(f"\n{'ALL PASS' if not failures else str(len(failures)) + ' FAILED'}")
+sys.exit(1 if failures else 0)
