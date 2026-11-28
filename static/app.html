@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0B6B57" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#08130F" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#C2255C" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E0C10" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Bol Didi: speak a child's visit in your own language, hear it read back, and save it.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230B6B57'/%3E%3Crect x='9' y='4' width='6' height='10' rx='3' fill='%23fff'/%3E%3Cpath d='M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23C2255C'/%3E%3Crect x='9' y='4' width='6' height='10' rx='3' fill='%23fff'/%3E%3Cpath d='M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <title>Bol Didi · बोल दीदी</title>
@@ -20,7 +20,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-siz
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 [hidden]{display:none!important}
-:focus-visible{outline:3px solid var(--accent-2);outline-offset:2px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 h1,h2,.big,.brand{font-family:var(--font-display)}
 .screen{display:none;min-height:100dvh;max-width:480px;margin:0 auto;flex-direction:column}
 .screen.on{display:flex}
@@ -30,7 +30,7 @@ header{min-height:64px;padding:8px 12px 8px 16px;display:flex;align-items:center
 .hbtns{display:flex;gap:6px;align-items:center}
 .iconbtn{min-width:var(--tap);height:var(--tap);padding:0 10px;border-radius:var(--r-md);border:1px solid var(--line);background:var(--surface);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:700;text-decoration:none}
 .iconbtn[aria-pressed="true"]{background:var(--tint);border-color:var(--accent);color:var(--on-tint)}
-.pill{display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:var(--r-pill);background:var(--tint);color:var(--on-tint);font-size:14px;font-weight:700}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:var(--r-pill);background:var(--ok-tint);color:var(--on-ok-tint);font-size:14px;font-weight:700}
 .pill.off{background:var(--warn-bg);color:var(--warn-strong)}
 .who{padding:12px 20px 0;font-size:15px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .who b{color:var(--ink)}
@@ -45,6 +45,7 @@ header{min-height:64px;padding:8px 12px 8px 16px;display:flex;align-items:center
 .btn{min-height:60px;border-radius:var(--r-lg);border:2px solid var(--accent);background:var(--surface);color:var(--accent);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 18px;width:100%;text-align:center;text-decoration:none}
 .btn.primary{background:var(--accent);color:var(--on-accent);min-height:64px;font-size:23px;font-weight:800;box-shadow:var(--shadow-sm)}
 .btn.amber{border-color:var(--warn-line);color:var(--warn-strong)}
+.btn.ok{background:var(--ok);color:var(--on-ok);border-color:var(--ok);min-height:64px;font-size:23px;font-weight:800;box-shadow:var(--shadow-sm)}
 .btn:disabled{background:color-mix(in oklab,var(--line) 70%,var(--surface));border-color:transparent;color:var(--muted);box-shadow:none}
 .link{background:none;border:none;color:var(--accent);font-weight:700;font-size:17px;text-decoration:underline;padding:12px;min-height:var(--tap)}
 .foot{padding:14px 16px 22px;display:flex;flex-direction:column;gap:10px}
@@ -74,7 +75,7 @@ label.f input:focus{border-color:var(--accent);outline:none}
 #s-rec{background:var(--rec-bg);color:var(--rec-ink)}
 #s-rec header{background:transparent;border:none;-webkit-backdrop-filter:none;backdrop-filter:none}
 #s-rec .brand{color:var(--rec-ink)}
-.stop{width:132px;height:132px;border-radius:50%;border:none;background:#fff;color:#0B3F35;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px var(--rec-ring)}
+.stop{width:132px;height:132px;border-radius:50%;border:none;background:#fff;color:#0E0C10;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px var(--rec-ring)}
 .bar{width:100%;height:8px;border-radius:4px;background:var(--rec-ring);overflow:hidden}
 .bar i{display:block;height:8px;background:#fff;width:0}
 .meter{display:flex;align-items:center;justify-content:center;gap:4px;height:84px;width:100%}
@@ -82,7 +83,7 @@ label.f input:focus{border-color:var(--accent);outline:none}
 .rechint{min-height:28px;font-size:18px;font-weight:700;color:#FFD9A8}
 .dot{width:14px;height:14px;border-radius:50%;background:#FFB86B;animation:blink 1s infinite}
 @keyframes blink{50%{opacity:.25}}
-.ghost{min-height:var(--tap);padding:0 14px;border-radius:var(--r-md);border:2px solid #9CCFC0;background:transparent;color:#fff;font-size:17px;font-weight:600}
+.ghost{min-height:var(--tap);padding:0 14px;border-radius:var(--r-md);border:2px solid #D9CCD4;background:transparent;color:#fff;font-size:17px;font-weight:600}
 /* confirm */
 .say{margin:14px 16px 0;padding:14px 14px 14px 16px;border-radius:var(--r-lg);background:var(--accent);color:var(--on-accent);display:flex;gap:12px;align-items:flex-start;box-shadow:var(--shadow-sm)}
 .say.bad{background:var(--surface);color:var(--ink);border:2px solid var(--danger)}
@@ -98,7 +99,7 @@ label.f input:focus{border-color:var(--accent);outline:none}
 .row.bad{background:var(--danger-bg);border-top:2px solid var(--danger);border-bottom:2px solid var(--danger)}
 .row.bad .k,.row.bad .v{color:var(--danger-strong);font-weight:700}
 .row input{font-size:20px;font-weight:700;width:60%;padding:6px 10px;border:2px solid var(--accent);border-radius:var(--r-sm);text-align:right;background:var(--surface);color:var(--ink)}
-.chip{display:inline-block;padding:3px 10px;border-radius:8px;background:var(--tint);color:var(--on-tint);font-size:17px;font-weight:700;margin-left:6px}
+.chip{display:inline-block;padding:3px 10px;border-radius:8px;background:var(--ok-tint);color:var(--on-ok-tint);font-size:17px;font-weight:700;margin-left:6px}
 .chip.pend{background:var(--warn-bg);color:var(--warn-strong);border:1px dashed var(--warn-line)}
 .hint{padding:8px 20px 0;font-size:15px;color:var(--muted)}
 /* visits + team */
@@ -107,7 +108,7 @@ label.f input:focus{border-color:var(--accent);outline:none}
 .visit:last-child{border-bottom:none}
 .visit b{font-size:20px}
 .visit small{display:block;font-size:16px;color:var(--muted)}
-.tick{width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tick{width:40px;height:40px;border-radius:50%;background:var(--ok);color:var(--on-ok);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .tick.wait{background:var(--warn-bg);color:var(--warn-strong);border:2px dashed var(--warn-line)}
 .count{min-width:48px;height:48px;padding:0 10px;border-radius:var(--r-md);background:var(--tint);color:var(--on-tint);font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .count.zero{background:var(--warn-bg);color:var(--warn-strong)}
@@ -245,7 +246,7 @@ label.f input:focus{border-color:var(--accent);outline:none}
     <div class="muted" style="font-size:19px;line-height:1.4" data-t="speakHint"></div>
   </div>
   <div class="card"><div class="muted" style="font-size:14px;font-weight:700" data-t="example"></div><div style="font-size:17px;line-height:1.45" data-t="exampleText"></div></div>
-  <div class="foot"><button class="btn" id="b-visits" style="justify-content:space-between"><span data-t="today"></span><span id="count" class="chip" style="background:var(--accent);color:var(--on-accent)">0</span></button></div>
+  <div class="foot"><button class="btn" id="b-visits" style="justify-content:space-between"><span data-t="today"></span><span id="count" class="chip" style="background:var(--accent);color:var(--on-accent)" >0</span></button></div>
 </section>
 
 <!-- 4. RECORDING -->
@@ -276,7 +277,7 @@ label.f input:focus{border-color:var(--accent);outline:none}
   <div class="grow"></div>
   <div class="foot">
     <button class="btn primary" id="b-fix" style="display:none"></button>
-    <button class="btn primary" id="b-yes"></button>
+    <button class="btn ok" id="b-yes"></button>
     <button class="btn amber" id="b-again" data-t="again"></button>
     <button class="btn primary" id="b-edit" data-t="edit" hidden></button>
     <button class="btn" id="b-back" data-t="back" hidden></button>
@@ -573,7 +574,7 @@ function renderConfirm() {
   $('say').className = 'say' + (isBad ? ' bad' : ''); $('say-t').textContent = cur.say || '';
   $('b-fix').style.display = isBad && cur.mode === 'draft' ? '' : 'none'; if (isBad) { $('b-fix').textContent = t('onlyField', { f: fl(first) }); $('b-fix').onclick = () => startRec(first); }
   $('b-yes').hidden = ro; $('b-yes').textContent = cur.mode === 'edit' ? '✓ ' + t('saveEdit') : '✓ ' + t('yes');
-  $('b-yes').className = 'btn' + (isBad ? '' : ' primary'); $('b-yes').disabled = blocking(r).length > 0;
+  $('b-yes').className = 'btn' + (isBad ? '' : ' ok'); $('b-yes').disabled = blocking(r).length > 0;
   $('b-again').hidden = cur.mode !== 'draft'; $('b-edit').hidden = !ro; $('b-back').hidden = cur.mode === 'draft';
   $('c-hint').hidden = ro;
 }
