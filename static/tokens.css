@@ -1,19 +1,25 @@
 /* Bol Didi design tokens, shared by the landing page (/) and the app (/app).
-   Colours, type, radii, spacing, shadows and the glass surface live here only. */
+   Brand: pink and black. Green means one thing only: correct / saved (--ok). Red and amber mean errors and warnings.
+   Every text pair below is checked to at least 4.5:1. */
 :root {
   /* colour: light */
-  --bg-base: #F1F5F1; --surface: #FFFFFF; --ink: #10201B; --muted: #4B5C56; --line: #CFDAD4;
-  --accent: #0B6B57; --accent-strong: #0B3F35; --accent-2: #B97806; --accent-3: #7FC8B2; --on-accent: #F4FAF7;
-  --tint: #E3F1EC; --on-tint: #084F40;
+  --bg-base: #F7F3F5; --surface: #FFFFFF; --ink: #121014; --muted: #5C5360; --line: #E3D6DD;
+  --accent: #C2255C; --accent-strong: #9C1C49; --on-accent: #FFFFFF;          /* pink: actions, links, selection */
+  --accent-2: #7FC8B2; --accent-3: #F7C6D8;                                    /* soft green + soft pink: decoration only */
+  --eyebrow: #0B6B57;                                                          /* small section labels: a touch of green */
+  --tint: #FCE4EE; --on-tint: #8A1840;
+  --ok: #0B6B57; --on-ok: #FFFFFF; --ok-tint: #E3F1EC; --on-ok-tint: #084F40;  /* green: correct / saved only */
   --warn: #8A3500; --warn-strong: #7A3600; --warn-bg: #FFF0E0; --warn-line: #A84A00;
   --danger: #B3261E; --danger-strong: #8C1D18; --danger-bg: #FCEEEC;
-  --rec-bg: #0B3F35; --rec-ink: #FFFFFF; --rec-muted: #CFE6DE; --rec-ring: #1E5B4E;
-  --bg: color-mix(in oklab, var(--accent) 6%, var(--bg-base));
-  --glass: color-mix(in oklab, var(--surface) 62%, transparent);
-  --glass-strong: color-mix(in oklab, var(--surface) 86%, transparent);
+  --black: #0E0C10;
+  --rec-bg: #0E0C10; --rec-ink: #FFFFFF; --rec-muted: #D9CCD4; --rec-ring: #2A2230;
+  --bg: var(--bg-base);
+  --glass: color-mix(in oklab, var(--surface) 64%, transparent);
+  --glass-strong: color-mix(in oklab, var(--surface) 88%, transparent);
   --glass-edge: color-mix(in oklab, #FFFFFF 70%, transparent);
-  --shadow: 0 18px 40px -18px color-mix(in oklab, var(--accent) 45%, #000);
-  --shadow-sm: 0 6px 18px -10px color-mix(in oklab, var(--accent) 50%, #000);
+  --shadow: 0 18px 40px -18px color-mix(in oklab, var(--accent) 30%, #000);
+  --shadow-sm: 0 6px 18px -10px color-mix(in oklab, var(--accent) 35%, #000);
+  --focus: var(--accent);
 
   /* type: Baloo 2 covers Devanagari + Latin; every other script falls back to its Noto family */
   --scripts: 'Noto Sans Kannada', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Bengali';
@@ -27,39 +33,47 @@
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
   --tap: 48px;
 }
+
+/* Dark: the whole page in dark mode, and the black bands (hero, closing section, footer) in light mode.
+   Derived values (--bg, glass, shadows) are repeated because custom properties resolve where they are declared. */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg-base: #08130F; --surface: #13231D; --ink: #E7F1EC; --muted: #A9BFB6; --line: #2B4237;
-  --accent: #3CC29B; --accent-strong: #2FA884; --accent-2: #F2B53A; --accent-3: #2F7F6A; --on-accent: #06130E;
-  --tint: #173B30; --on-tint: #BDEBDB;
+  --bg-base: #0E0C10; --surface: #1B161D; --ink: #F5EEF2; --muted: #B8ACB4; --line: #3A3040;
+  --accent: #FF6FA3; --accent-strong: #FF8FB8; --on-accent: #121014; --accent-2: #3CC29B; --accent-3: #5A2440; --eyebrow: #5FD3AE;
+  --tint: #3A1A28; --on-tint: #FFC2D8;
+  --ok: #3CC29B; --on-ok: #06130E; --ok-tint: #173B30; --on-ok-tint: #BDEBDB;
   --warn: #FFB27A; --warn-strong: #FFC79E; --warn-bg: #3A2210; --warn-line: #C9762F;
   --danger: #FF8A80; --danger-strong: #FFB4AB; --danger-bg: #3B1512;
-  --rec-bg: #04110D; --rec-ring: #134437;
-  --glass: color-mix(in oklab, var(--surface) 58%, transparent);
-  --glass-strong: color-mix(in oklab, var(--surface) 88%, transparent);
-  --glass-edge: color-mix(in oklab, #FFFFFF 18%, transparent);
-  --shadow: 0 18px 40px -18px #000; --shadow-sm: 0 6px 18px -10px #000; color-scheme: dark; } }
-:root[data-theme="dark"] {
-  --bg-base: #08130F; --surface: #13231D; --ink: #E7F1EC; --muted: #A9BFB6; --line: #2B4237;
-  --accent: #3CC29B; --accent-strong: #2FA884; --accent-2: #F2B53A; --accent-3: #2F7F6A; --on-accent: #06130E;
-  --tint: #173B30; --on-tint: #BDEBDB;
+  --rec-bg: #000000; --rec-ring: #2A2230;
+  --bg: var(--bg-base);
+  --glass: color-mix(in oklab, var(--surface) 62%, transparent);
+  --glass-strong: color-mix(in oklab, var(--surface) 90%, transparent);
+  --glass-edge: color-mix(in oklab, #FFFFFF 14%, transparent);
+  --shadow: 0 18px 40px -18px #000; --shadow-sm: 0 6px 18px -10px #000; --focus: var(--accent); color-scheme: dark; } }
+:root[data-theme="dark"], .band-dark {
+  --bg-base: #0E0C10; --surface: #1B161D; --ink: #F5EEF2; --muted: #B8ACB4; --line: #3A3040;
+  --accent: #FF6FA3; --accent-strong: #FF8FB8; --on-accent: #121014; --accent-2: #3CC29B; --accent-3: #5A2440; --eyebrow: #5FD3AE;
+  --tint: #3A1A28; --on-tint: #FFC2D8;
+  --ok: #3CC29B; --on-ok: #06130E; --ok-tint: #173B30; --on-ok-tint: #BDEBDB;
   --warn: #FFB27A; --warn-strong: #FFC79E; --warn-bg: #3A2210; --warn-line: #C9762F;
   --danger: #FF8A80; --danger-strong: #FFB4AB; --danger-bg: #3B1512;
-  --rec-bg: #04110D; --rec-ring: #134437;
-  --glass: color-mix(in oklab, var(--surface) 58%, transparent);
-  --glass-strong: color-mix(in oklab, var(--surface) 88%, transparent);
-  --glass-edge: color-mix(in oklab, #FFFFFF 18%, transparent);
-  --shadow: 0 18px 40px -18px #000; --shadow-sm: 0 6px 18px -10px #000; color-scheme: dark; }
+  --rec-bg: #000000; --rec-ring: #2A2230;
+  --bg: var(--bg-base);
+  --glass: color-mix(in oklab, var(--surface) 62%, transparent);
+  --glass-strong: color-mix(in oklab, var(--surface) 90%, transparent);
+  --glass-edge: color-mix(in oklab, #FFFFFF 14%, transparent);
+  --shadow: 0 18px 40px -18px #000; --shadow-sm: 0 6px 18px -10px #000; --focus: var(--accent); color-scheme: dark; }
+.band-dark { background: var(--black); color: var(--ink); }
 
 /* Liquid glass surface */
-.glass { position: relative; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+.glass { position: relative; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
   border: 1px solid var(--glass-edge); border-radius: var(--r-xl);
-  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -10px 24px -18px color-mix(in oklab, var(--accent) 60%, transparent), var(--shadow); isolation: isolate; }
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -10px 24px -18px color-mix(in oklab, var(--accent) 50%, transparent), var(--shadow); isolation: isolate; }
 .glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
-  background: linear-gradient(135deg, color-mix(in oklab, #fff 45%, transparent) 0%, transparent 38%, transparent 70%, color-mix(in oklab, #fff 18%, transparent) 100%); opacity: .45; }
+  background: linear-gradient(135deg, color-mix(in oklab, #fff 40%, transparent) 0%, transparent 38%, transparent 70%, color-mix(in oklab, #fff 14%, transparent) 100%); opacity: .4; }
 
 /* The phone frame (landing hero and the app on wide screens) */
-.phone-frame { position: relative; border-radius: 46px; padding: 12px; background: linear-gradient(160deg, #1B2A25, #0A1411);
-  box-shadow: 0 40px 80px -30px rgba(0,0,0,.55), inset 0 0 0 2px #2C3E37; }
+.phone-frame { position: relative; border-radius: 46px; padding: 12px; background: linear-gradient(160deg, #2A2230, #0E0C10);
+  box-shadow: 0 40px 80px -30px rgba(0,0,0,.6), inset 0 0 0 2px #3A3040; }
 .phone-frame > .phone-screen { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
