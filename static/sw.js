@@ -2,7 +2,7 @@
    App shell (page, words, styles, icons) is network-first with a cache fallback, so updates arrive
    whenever there is signal. Fonts are cache-first. /api/* is never cached: offline recordings are
    queued by the page itself in IndexedDB and sent when signal returns. Bump VERSION on any change. */
-const VERSION = 'boldidi-v3';
+const VERSION = 'boldidi-v5';
 const SHELL = ['/app', '/i18n.json', '/tokens.css', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Mukta:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;600;800&family=Noto+Sans+Tamil:wght@400;600;800&family=Noto+Sans+Telugu:wght@400;600;800&family=Noto+Sans+Bengali:wght@400;600;800&display=swap';
 
