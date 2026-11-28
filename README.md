@@ -1,5 +1,7 @@
 # Bol Didi (बोल दीदी)
 
+[![CI](https://github.com/Jakmaroli/Bol-Didi/actions/workflows/ci.yml/badge.svg)](https://github.com/Jakmaroli/Bol-Didi/actions/workflows/ci.yml)
+
 **Speak the visit, skip the typing.** A voice-first record keeper for India's anganwadi workers,
 in seven Indian languages.
 
@@ -31,8 +33,13 @@ One core flow, end to end, by voice, in the worker's own language:
 | --- | --- |
 | **7 languages** | Hindi, Kannada, Tamil, Telugu, Marathi, Bengali, English. Screens, spoken prompts, read-back, speech recognition and the printed register all follow the user's language. One tap to switch. |
 | **Login** | Mobile number + 4-digit PIN (no SMS provider, so no key needed). PINs are salted and hashed (PBKDF2); 5 wrong PINs lock the number for 5 minutes. Sessions are HttpOnly cookies. |
-| **Roles** | A **worker** records and sees only her own visits. A **supervisor** sees every worker in her centre: visits this month, last visit, recent records, one centre register. |
-| **Landing page** | `/` is a 3D showcase: a tilting phone that plays a visit in any of the 7 languages. `/app` is the app. |
+| **Roles** | A **worker** records, sees and corrects only her own visits. A **supervisor** sees her centre: visits this month, workers active this week, and a **vaccines-due list** of children whose latest visit still has a vaccine pending, filterable by worker, plus one centre register. |
+| **Recording** | A live level meter shows the phone hearing her; if the input stays silent for 3 s she is told, in her language, to speak closer. A soft tone and a short vibration mark start and stop. |
+| **Choosing a language by ear** | Each language button has a speaker that says that language's "speak" word, for a worker who can't read the script. |
+| **Correcting a saved visit** | Tap it in the list, tap **edit**, fix a row; the same checks apply as on the first save. |
+| **Works offline** | An installable web app: the page, words and styles are cached, so `/app` opens with no signal. Recordings wait on the phone and send when signal returns. |
+| **Larger text** | An **A+** button scales the app to 115%, remembered on the phone. |
+| **Landing page** | `/` shows a tilting phone that plays a visit in any of the 7 languages, real screenshots of the app, and **Try the demo**, which opens the app signed in as the demo worker in the chosen language. On a laptop, `/app` sits in a phone frame with a guide panel beside it. |
 
 ### When things go wrong
 
@@ -48,13 +55,14 @@ One core flow, end to end, by voice, in the worker's own language:
 ## Run it (no keys needed)
 
 ```bash
-git clone https://github.com/Jakmaroli/bol-didi.git
-cd bol-didi
+git clone https://github.com/Jakmaroli/Bol-Didi.git
+cd Bol-Didi
 pip install -r requirements.txt
 uvicorn server:app --port 8000
 ```
 
 Open http://localhost:8000 for the landing page, or http://localhost:8000/app for the app.
+One tap into the demo: http://localhost:8000/app?demo=worker-hi (or `worker-kn`, `worker-ta`, … or `supervisor`).
 
 With no API key the app runs in **demo mode** and nothing leaves your machine. Each worker's
 recordings cycle through three sample visits in her language: a complete visit, one with the
@@ -80,6 +88,10 @@ uvicorn server:app --port 8000
 
 `GET /api/health` shows `"mock": false` when the key is loaded. One Sarvam key runs speech-to-text,
 extraction and text-to-speech. Extraction can point at any OpenAI-compatible model through `.env`.
+
+**Tests:** `python tests/smoke_test.py` runs 40 checks in demo mode with no key and no browser: pages and offline files served,
+the same text keys in all 7 languages, the demo cycle, editing, who can see what, PIN lockout and demo-language isolation.
+GitHub Actions runs it on every push; once the repo is connected to Render, each push to `main` also redeploys the live link.
 
 **On a phone** the page must be HTTPS, or the browser blocks the microphone. Deploy it (below), or
 tunnel it: `npx localtunnel --port 8000`.
@@ -122,6 +134,8 @@ phone browser                                server.py (FastAPI + SQLite)
 - **PIN login:** a 4-digit PIN with lockout suits a shared, low-literacy setting. A real deployment
   would add SMS verification at sign-up and an admin who approves supervisors.
 - **Nutrition status:** stored only if the worker says it; the app does not calculate it.
+- **Offline fonts:** the app shell is cached, but font files are cached only once the phone has shown them online; until then text falls back to the phone's own font.
+- **Start/stop tones:** a browser can't read the phone's silent switch, so the tones follow the media volume.
 - **Validation ranges:** sanity checks for misheard numbers, not official ICDS limits.
 
 ## Built by voice
