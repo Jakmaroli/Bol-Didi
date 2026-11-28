@@ -308,6 +308,8 @@ def init_db():
         id TEXT PRIMARY KEY, created REAL, recorded_at REAL, status TEXT,
         transcript TEXT, record TEXT, audio_file TEXT, user_id INTEGER);
     """)
+    if "lang" not in {r["name"] for r in con.execute("PRAGMA table_info(sessions)")}:  # demo language lives on the session
+        con.execute("ALTER TABLE sessions ADD COLUMN lang TEXT")
     cols = {r["name"] for r in con.execute("PRAGMA table_info(visits)")}
     if "user_id" not in cols:  # databases made before login existed
         con.execute("ALTER TABLE visits ADD COLUMN user_id INTEGER")
@@ -396,10 +398,15 @@ def current_user(request: Request):
     if not tok:
         return None
     con = db()
-    row = con.execute("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id "
+    row = con.execute("SELECT u.*, s.lang AS session_lang, s.token AS session FROM sessions s JOIN users u ON u.id=s.user_id "
                       "WHERE s.token=? AND s.expires>?", (_sha(tok), time.time())).fetchone()
     con.close()
-    return dict(row) if row else None
+    if not row:
+        return None
+    u = dict(row)
+    if u["demo"] and u["session_lang"] in LANGS:  # a demo visitor's language choice stays with her session
+        u["lang"] = u["session_lang"]
+    return u
 
 
 def require_user(request: Request, role: str = None):
@@ -415,7 +422,7 @@ def start_session(request: Request, user_row) -> JSONResponse:
     tok = secrets.token_urlsafe(32)
     con = db()
     con.execute("DELETE FROM sessions WHERE expires<?", (time.time(),))
-    con.execute("INSERT INTO sessions VALUES (?,?,?)", (_sha(tok), user_row["id"], time.time() + SESSION_DAYS * 86400))
+    con.execute("INSERT INTO sessions (token, user_id, expires) VALUES (?,?,?)", (_sha(tok), user_row["id"], time.time() + SESSION_DAYS * 86400))
     con.commit()
     con.close()
     resp = JSONResponse({"user": public(user_row)})
@@ -526,7 +533,10 @@ def update_me(payload: dict, request: Request):
     if lang not in LANGS:
         raise HTTPException(400, "badInput")
     con = db()
-    con.execute("UPDATE users SET lang=? WHERE id=?", (lang, u["id"]))
+    if u["demo"]:  # shared demo accounts: keep the choice on this session only, never on the shared account
+        con.execute("UPDATE sessions SET lang=? WHERE token=?", (lang, u["session"]))
+    else:
+        con.execute("UPDATE users SET lang=? WHERE id=?", (lang, u["id"]))
     con.commit()
     con.close()
     return {"user": public({**u, "lang": lang})}
@@ -557,7 +567,7 @@ async def create_visit(request: Request, file: UploadFile = File(...), recorded_
     (AUDIO / f"{vid}{ext}").write_bytes(audio)
     s = L(lang)["say"]
     if MOCK:
-        smp = mock_next(user["id"], lang)
+        smp = mock_next(user["session"] if user["demo"] else user["id"], lang)
         _mock_by_visit[vid] = smp
         transcript, rec = smp["transcript"], normalise(smp["record"])
     else:
@@ -723,7 +733,7 @@ def export_csv(request: Request):
                     headers={"Content-Disposition": "attachment; filename=boldidi_visits.csv"})
 
 
-FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230B6B57'/%3E%3Crect x='9' y='4' width='6' height='10' rx='3' fill='%23fff'/%3E%3Cpath d='M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"
+FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23C2255C'/%3E%3Crect x='9' y='4' width='6' height='10' rx='3' fill='%23fff'/%3E%3Cpath d='M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"
 FONTS_LINK = ("https://fonts.googleapis.com/css2?family=Mukta:wght@400;700;800&family=Noto+Sans+Kannada:wght@400;700"
               "&family=Noto+Sans+Tamil:wght@400;700&family=Noto+Sans+Telugu:wght@400;700&family=Noto+Sans+Bengali:wght@400;700&display=swap")
 
@@ -748,13 +758,13 @@ def register(request: Request):
     who = "" if sup else f"<span>{t['worker']}: <b>{e(user['name'])}</b></span>"
     return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{t['title']}</title><link rel="icon" href="{FAVICON}"><link rel="stylesheet" href="{FONTS_LINK}">
-<style>@page{{size:A4 landscape;margin:14mm}}body{{font-family:Mukta,'Noto Sans Kannada','Noto Sans Tamil','Noto Sans Telugu','Noto Sans Bengali',sans-serif;color:#12211D;margin:24px}}
+<style>@page{{size:A4 landscape;margin:14mm}}body{{font-family:Mukta,'Noto Sans Kannada','Noto Sans Tamil','Noto Sans Telugu','Noto Sans Bengali',sans-serif;color:#121014;margin:24px}}
 h1{{margin:0;font-size:26px}}.meta{{display:flex;flex-wrap:wrap;gap:12px 32px;margin:6px 0 14px;font-size:15px}}
 .wrap{{overflow-x:auto}}table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{border:1px solid #12211D;padding:6px 8px;text-align:left}}
-th{{background:#E3F1EC}}.sign{{display:flex;flex-wrap:wrap;gap:40px 80px;margin-top:56px}}.sign div{{flex:1 1 200px;border-top:1.5px solid #12211D;padding-top:6px;font-weight:700}}
+th{{background:#FCE4EE}}.sign{{display:flex;flex-wrap:wrap;gap:40px 80px;margin-top:56px}}.sign div{{flex:1 1 200px;border-top:1.5px solid #12211D;padding-top:6px;font-weight:700}}
 @media print{{button{{display:none}}}}</style></head><body>
 <button onclick="print()" style="float:right;font:inherit;padding:8px 16px">{t['print']}</button>
-<div style="color:#0B6B57;font-weight:700">Bol Didi · बोल दीदी</div><h1>{t['title']} · {time.strftime('%m-%Y')}</h1>
+<div style="color:#C2255C;font-weight:700">Bol Didi · बोल दीदी</div><h1>{t['title']} · {time.strftime('%m-%Y')}</h1>
 <div class="meta"><span>{t['centre']}: <b>{e(user['centre'])}</b></span>{who}<span>{t['total']}: <b>{len(rows)}</b></span></div>
 <div class="wrap"><table><tr>{''.join(f'<th>{e(h)}</th>' for h in head)}</tr>{body}</table></div>
 <p style="font-size:13px;color:#4A5A55">{t['note']}</p>
