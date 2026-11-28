@@ -243,7 +243,8 @@ async def stt(audio: bytes, filename: str, content_type: str, lang: str) -> str:
         r = await c.post(STT_URL, headers={"api-subscription-key": SARVAM_KEY},
                          data=data, files={"file": (filename, audio, content_type)})
     if r.status_code != 200:
-        raise HTTPException(502, f"Speech-to-text failed: {r.status_code} {r.text[:300]}")
+        print(f"Speech-to-text failed: {r.status_code} {r.text[:300]}", flush=True)
+        raise HTTPException(502, "sttFailed")
     return (r.json().get("transcript") or "").strip()
 
 
@@ -259,7 +260,8 @@ async def extract(transcript: str) -> dict:
             body.pop("response_format")
             r = await c.post(LLM_URL, json=body, headers=headers)
     if r.status_code != 200:
-        raise HTTPException(502, f"Extraction failed: {r.status_code} {r.text[:300]}")
+        print(f"Extraction failed: {r.status_code} {r.text[:300]}", flush=True)
+        raise HTTPException(502, "extractFailed")
     text = r.json()["choices"][0]["message"].get("content") or ""
     m = re.search(r"\{.*\}", text, re.S)  # tolerate ```json fences or stray words
     try:
@@ -331,7 +333,7 @@ def load_own(vid, user):
     row = con.execute("SELECT * FROM visits WHERE id=? AND user_id=?", (vid, user["id"])).fetchone()
     con.close()
     if not row:
-        raise HTTPException(404, "Visit not found")
+        raise HTTPException(404, "notFound")
     return row
 
 
@@ -489,7 +491,7 @@ def login(payload: dict, request: Request):
 def demo_login(payload: dict, request: Request):
     who = DEMO_USERS.get(payload.get("who"))
     if not SEED_DEMO or not who:
-        raise HTTPException(404, "Demo login is off")
+        raise HTTPException(404, "notFound")
     con = db()
     u = con.execute("SELECT * FROM users WHERE phone=?", (who[1],)).fetchone()
     con.close()
@@ -510,7 +512,10 @@ def logout(request: Request):
 
 
 @app.get("/api/me")
-def me(request: Request):
+def me(request: Request, soft: int = 0):
+    """soft=1 (used at start-up): answer {"user": null} instead of 401, so a logged-out visit logs no error."""
+    if soft and not current_user(request):
+        return {"user": None, "mock": MOCK}
     return {"user": public(require_user(request)), "mock": MOCK}
 
 
@@ -545,7 +550,7 @@ async def create_visit(request: Request, file: UploadFile = File(...), recorded_
     lang = user["lang"]
     audio = await file.read()
     if len(audio) > MAX_AUDIO:
-        raise HTTPException(413, "Recording too long")
+        raise HTTPException(413, "tooLong")
     vid = uuid.uuid4().hex[:12]
     ext = Path(file.filename or "").suffix.lower()
     ext = ext if ext in AUDIO_EXT else ".webm"
@@ -575,7 +580,7 @@ async def speak_field(vid: str, request: Request, field: str = Form(...), file: 
     user = require_user(request, "worker")
     lang = user["lang"]
     if field not in FIELDS:
-        raise HTTPException(400, "Unknown field")
+        raise HTTPException(400, "badInput")
     row = load_own(vid, user)
     rec = json.loads(row["record"])
     audio = await file.read()
@@ -607,6 +612,21 @@ async def confirm(vid: str, payload: dict, request: Request):
     return {"ok": True, "id": vid}
 
 
+@app.patch("/api/visits/{vid}")
+async def update_visit(vid: str, payload: dict, request: Request):
+    """Correct a saved visit. Owner only; missing fields and impossible numbers are refused as on confirm."""
+    user = require_user(request, "worker")
+    row = load_own(vid, user)
+    if row["status"] != "confirmed":
+        raise HTTPException(409, "notSaved")
+    rec = normalise(payload.get("record") or {})
+    issues = validate(rec, user["lang"])
+    if issues:
+        raise HTTPException(422, issues[0]["say"])
+    save(vid, record=json.dumps(rec, ensure_ascii=False))
+    return {"ok": True, "id": vid, "record": rec}
+
+
 @app.delete("/api/visits/{vid}")
 def discard(vid: str, request: Request):
     user = require_user(request)
@@ -622,15 +642,16 @@ def confirmed_rows(user, since=0):
     con = db()
     if user["role"] == "supervisor":
         rows = con.execute(
-            "SELECT v.*, u.name AS worker_name FROM visits v JOIN users u ON u.id=v.user_id "
+            "SELECT v.*, u.name AS worker_name, u.id AS worker_id FROM visits v JOIN users u ON u.id=v.user_id "
             "WHERE v.status='confirmed' AND u.centre_key=? AND v.recorded_at>=? ORDER BY v.recorded_at DESC",
             (user["centre_key"], since)).fetchall()
     else:
         rows = con.execute(
-            "SELECT v.*, ? AS worker_name FROM visits v WHERE v.status='confirmed' AND v.user_id=? "
+            "SELECT v.*, ? AS worker_name, v.user_id AS worker_id FROM visits v WHERE v.status='confirmed' AND v.user_id=? "
             "AND v.recorded_at>=? ORDER BY v.recorded_at DESC", (user["name"], user["id"], since)).fetchall()
     con.close()
-    return [{"id": r["id"], "recorded_at": r["recorded_at"], "worker": r["worker_name"], **json.loads(r["record"])}
+    return [{"id": r["id"], "recorded_at": r["recorded_at"], "worker": r["worker_name"], "worker_id": r["worker_id"],
+             **json.loads(r["record"])}
             for r in rows]
 
 
@@ -655,8 +676,38 @@ def team(request: Request):
         "(SELECT MAX(recorded_at) FROM visits v WHERE v.user_id=u.id AND v.status='confirmed') AS last "
         "FROM users u WHERE u.role='worker' AND u.centre_key=? ORDER BY month DESC, u.name",
         (month_start(), user["centre_key"])).fetchall()
+    week = con.execute(
+        "SELECT COUNT(DISTINCT v.user_id) FROM visits v JOIN users u ON u.id=v.user_id "
+        "WHERE v.status='confirmed' AND u.centre_key=? AND v.recorded_at>=?",
+        (user["centre_key"], time.time() - 7 * 86400)).fetchone()[0]
     con.close()
-    return {"centre": user["centre"], "workers": [dict(r) for r in rows]}
+    workers = [dict(r) for r in rows]
+    due = vaccines_due(user)
+    return {"centre": user["centre"], "workers": workers, "due": due,
+            "tiles": {"month": sum(w["month"] for w in workers), "active_week": week,
+                      "due": sum(len(g["children"]) for g in due)}}
+
+
+def child_key(r):
+    return (r["worker_id"], " ".join(str(r.get("child_name") or "").lower().split()),
+            " ".join(str(r.get("mother_name") or "").lower().split()))
+
+
+def vaccines_due(user):
+    """Children in the centre whose LATEST saved visit still lists vaccines_pending, grouped by vaccine."""
+    latest = {}
+    for r in sorted(confirmed_rows(user), key=lambda r: r["recorded_at"]):  # oldest first, newest wins
+        if r.get("child_name"):
+            latest[child_key(r)] = r
+    groups = {}
+    for r in latest.values():
+        for vac in r.get("vaccines_pending") or []:
+            groups.setdefault(vac, []).append({"child": r["child_name"], "mother": r.get("mother_name"),
+                                               "worker": r["worker"], "worker_id": r["worker_id"],
+                                               "date": r["recorded_at"], "id": r["id"]})
+    order = {v: i for i, v in enumerate(VACCINES)}
+    return [{"vaccine": v, "children": sorted(c, key=lambda x: -x["date"])}
+            for v, c in sorted(groups.items(), key=lambda kv: (order.get(kv[0], 99), kv[0]))]
 
 
 @app.get("/api/export.csv")
@@ -713,6 +764,18 @@ th{{background:#E3F1EC}}.sign{{display:flex;flex-wrap:wrap;gap:40px 80px;margin-
 @app.get("/app")
 def app_page():
     return FileResponse(STATIC / "app.html")
+
+
+@app.get("/manifest.webmanifest")
+def manifest():
+    return FileResponse(STATIC / "manifest.webmanifest", media_type="application/manifest+json")
+
+
+@app.get("/sw.js")
+def service_worker():
+    # never cache the worker script itself, so a new version is picked up on the next visit
+    return FileResponse(STATIC / "sw.js", media_type="text/javascript",
+                        headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
 
 
 app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")
