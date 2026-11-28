@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Server compiles
+        run: python -m py_compile server.py
+
+      - name: Smoke tests (demo mode, no key)
+        run: python tests/smoke_test.py
+
+      - name: No secrets or data committed
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$|^data/'; then echo "A .env file or data/ is tracked"; exit 1; fi
