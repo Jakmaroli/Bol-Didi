@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B6B57">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230B6B57'/%3E%3Crect x='9' y='4' width='6' height='10' rx='3' fill='%23fff'/%3E%3Cpath d='M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>Bol Didi · बोल दीदी</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;600;800&family=Noto+Sans+Tamil:wght@400;600;800&family=Noto+Sans+Telugu:wght@400;600;800&family=Noto+Sans+Bengali:wght@400;600;800&display=swap">
 <style>
@@ -28,7 +29,7 @@ header{min-height:60px;padding:8px 16px;display:flex;align-items:center;justify-
 .grow{flex:1}
 .center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:0 24px;text-align:center}
 .mic{width:184px;height:184px;border-radius:50%;border:none;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 14px #CFE6DE}
-.big{font-size:44px;font-weight:800;line-height:1.15}
+.big{font-size:44px;font-weight:800;line-height:1.15;overflow-wrap:anywhere}
 .muted{color:var(--muted)}
 .card{margin:0 16px;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
 .btn{min-height:60px;border-radius:16px;border:2px solid var(--green);background:var(--card);color:var(--green);font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 18px;width:100%;text-align:center}
@@ -50,8 +51,8 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:16px;font-weight:60
 label.f input{min-height:56px;padding:8px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:22px;font-weight:700;color:var(--ink);width:100%}
 label.f input:focus{border-color:var(--green);outline:none}
 .err{min-height:24px;color:var(--red-d);font-weight:700;font-size:16px}
-.roles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.role{min-height:64px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:17px;font-weight:700;color:var(--ink);padding:6px 10px}
+.roles{display:flex;flex-wrap:wrap;gap:10px}
+.role{flex:1 1 140px;min-height:64px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:17px;font-weight:700;color:var(--ink);padding:6px 10px}
 .role[aria-pressed="true"]{border-color:var(--green);background:var(--tint);box-shadow:0 0 0 2px var(--green) inset}
 .demo{margin:6px 16px 24px;padding:14px;border-radius:16px;border:2px dashed var(--line);display:flex;flex-direction:column;gap:10px}
 .demo .t{font-weight:700;color:var(--muted);font-size:15px}
@@ -113,7 +114,7 @@ label.f input:focus{border-color:var(--green);outline:none}
 
 <!-- 1. LOGIN -->
 <section class="screen" id="s-login">
-  <header><a class="brand" href="/">बोल दीदी</a><button class="iconbtn" data-act="lang" aria-label="Language"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="lname"></span></button></header>
+  <header><a class="brand" href="/">बोल दीदी</a><button class="iconbtn" data-act="lang" data-ta="language"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="lname"></span></button></header>
   <form class="form" id="f-login" novalidate>
     <h1 data-t="welcome"></h1>
     <p class="muted" style="margin:0" data-t="loginHint"></p>
@@ -136,7 +137,7 @@ label.f input:focus{border-color:var(--green);outline:none}
 
 <!-- 2. SIGN UP -->
 <section class="screen" id="s-signup">
-  <header><a class="brand" href="/">बोल दीदी</a><button class="iconbtn" data-act="lang" aria-label="Language"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="lname"></span></button></header>
+  <header><a class="brand" href="/">बोल दीदी</a><button class="iconbtn" data-act="lang" data-ta="language"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span class="lname"></span></button></header>
   <form class="form" id="f-signup" novalidate>
     <h1 data-t="newAcc"></h1>
     <label class="f"><span data-t="name"></span><input id="s-name" autocomplete="name" maxlength="60"></label>
@@ -154,12 +155,12 @@ label.f input:focus{border-color:var(--green);outline:none}
 <!-- 3. WORKER HOME -->
 <section class="screen" id="s-home">
   <header><a class="brand" href="/">बोल दीदी</a><div class="hbtns"><div class="pill net"></div>
-    <button class="iconbtn" data-act="lang" aria-label="Language"><span class="lname"></span></button>
-    <button class="iconbtn" data-act="logout" aria-label="Log out"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg></button></div></header>
-  <div class="banner demo-banner" hidden style="font-size:14px;line-height:1.35"><b>Demo mode</b> (no API key): each recording returns a sample visit in your language: a complete one, then a missing weight, then a misheard weight.</div>
+    <button class="iconbtn" data-act="lang" data-ta="language"><span class="lname"></span></button>
+    <button class="iconbtn" data-act="logout" data-ta="logout"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg></button></div></header>
+  <div class="banner demo-banner" hidden style="font-size:14px;line-height:1.35" data-t="demoMode"></div>
   <div class="who"><b class="uname"></b> · <span class="ucentre"></span></div>
   <div class="grow center">
-    <button class="mic" id="b-mic" aria-label="Start speaking"><svg aria-hidden="true" width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg></button>
+    <button class="mic" id="b-mic" data-ta="speak"><svg aria-hidden="true" width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg></button>
     <div class="big" style="margin-top:12px" data-t="speak"></div>
     <div class="muted" style="font-size:19px;line-height:1.4" data-t="speakHint"></div>
   </div>
@@ -178,7 +179,7 @@ label.f input:focus{border-color:var(--green);outline:none}
     <div style="font-size:16px;color:#CFE6DE" data-t="limit"></div>
   </div>
   <div class="center" style="padding-bottom:32px;gap:14px">
-    <button class="stop" id="b-stop" aria-label="Stop recording"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="3"/></svg></button>
+    <button class="stop" id="b-stop" data-ta="done"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="3"/></svg></button>
     <div style="font-size:26px;font-weight:800" data-t="done"></div>
   </div>
 </section>
@@ -187,7 +188,7 @@ label.f input:focus{border-color:var(--green);outline:none}
 <section class="screen" id="s-confirm">
   <header><span class="brand">बोल दीदी</span><div class="muted" style="font-size:16px;font-weight:600" data-t="check"></div></header>
   <div class="say" id="say"><div class="t" id="say-t"></div>
-    <button class="round" id="b-replay" aria-label="Play again"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button></div>
+    <button class="round" id="b-replay" data-ta="replay"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg></button></div>
   <div class="rows" id="rows"></div>
   <div class="hint" data-t="tapToFix"></div>
   <div class="grow"></div>
@@ -213,8 +214,8 @@ label.f input:focus{border-color:var(--green);outline:none}
 <!-- 7. SUPERVISOR -->
 <section class="screen" id="s-team">
   <header><a class="brand" href="/">बोल दीदी</a><div class="hbtns">
-    <button class="iconbtn" data-act="lang" aria-label="Language"><span class="lname"></span></button>
-    <button class="iconbtn" data-act="logout" aria-label="Log out"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg></button></div></header>
+    <button class="iconbtn" data-act="lang" data-ta="language"><span class="lname"></span></button>
+    <button class="iconbtn" data-act="logout" data-ta="logout"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg></button></div></header>
   <div class="title"><h2 data-t="team"></h2><p class="muted" style="margin:4px 0 0"><b class="uname"></b> · <span class="ucentre"></span></p></div>
   <div class="day" data-t="teamHint"></div>
   <div class="rows" style="margin-top:0" id="team"></div>
@@ -247,6 +248,7 @@ const langInfo = c => I18N.langs.find(l => l.code === c) || I18N.langs[0];
 function applyLang() {
   document.documentElement.lang = LANG || 'hi';
   $$('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
+  $$('[data-ta]').forEach(el => el.setAttribute('aria-label', t(el.dataset.ta)));
   $$('.lname').forEach(el => el.textContent = langInfo(LANG).name);
   if (USER) { $$('.uname').forEach(e => e.textContent = USER.name); $$('.ucentre').forEach(e => e.textContent = USER.centre); }
   $('b-yes').textContent = '✓ ' + t('yes');

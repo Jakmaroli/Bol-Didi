@@ -672,6 +672,7 @@ def export_csv(request: Request):
                     headers={"Content-Disposition": "attachment; filename=boldidi_visits.csv"})
 
 
+FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230B6B57'/%3E%3Crect x='9' y='4' width='6' height='10' rx='3' fill='%23fff'/%3E%3Cpath d='M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"
 FONTS_LINK = ("https://fonts.googleapis.com/css2?family=Mukta:wght@400;700;800&family=Noto+Sans+Kannada:wght@400;700"
               "&family=Noto+Sans+Tamil:wght@400;700&family=Noto+Sans+Telugu:wght@400;700&family=Noto+Sans+Bengali:wght@400;700&display=swap")
 
@@ -695,11 +696,11 @@ def register(request: Request):
         + f"<td>{cell(r['nutrition_status'])}</td></tr>" for r in rows)
     who = "" if sup else f"<span>{t['worker']}: <b>{e(user['name'])}</b></span>"
     return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{t['title']}</title><link rel="stylesheet" href="{FONTS_LINK}">
+<title>{t['title']}</title><link rel="icon" href="{FAVICON}"><link rel="stylesheet" href="{FONTS_LINK}">
 <style>@page{{size:A4 landscape;margin:14mm}}body{{font-family:Mukta,'Noto Sans Kannada','Noto Sans Tamil','Noto Sans Telugu','Noto Sans Bengali',sans-serif;color:#12211D;margin:24px}}
 h1{{margin:0;font-size:26px}}.meta{{display:flex;flex-wrap:wrap;gap:12px 32px;margin:6px 0 14px;font-size:15px}}
 .wrap{{overflow-x:auto}}table{{width:100%;border-collapse:collapse;font-size:14px}}th,td{{border:1px solid #12211D;padding:6px 8px;text-align:left}}
-th{{background:#E3F1EC}}.sign{{display:flex;gap:80px;margin-top:56px}}.sign div{{flex:1;border-top:1.5px solid #12211D;padding-top:6px;font-weight:700}}
+th{{background:#E3F1EC}}.sign{{display:flex;flex-wrap:wrap;gap:40px 80px;margin-top:56px}}.sign div{{flex:1 1 200px;border-top:1.5px solid #12211D;padding-top:6px;font-weight:700}}
 @media print{{button{{display:none}}}}</style></head><body>
 <button onclick="print()" style="float:right;font:inherit;padding:8px 16px">{t['print']}</button>
 <div style="color:#0B6B57;font-weight:700">Bol Didi · बोल दीदी</div><h1>{t['title']} · {time.strftime('%m-%Y')}</h1>
