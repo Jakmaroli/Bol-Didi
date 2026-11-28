@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0B6B57">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230B6B57'/%3E%3Crect x='9' y='4' width='6' height='10' rx='3' fill='%23fff'/%3E%3Cpath d='M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0E0C10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%23C2255C'/%3E%3Crect x='9' y='4' width='6' height='10' rx='3' fill='%23fff'/%3E%3Cpath d='M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <meta name="description" content="Bol Didi: anganwadi workers speak a child's visit in their own language, hear it read back, and save it. Seven Indian languages, works offline.">
 <meta name="bd-app" content="/app">
 <title>Bol Didi · Speak the visit, skip the typing</title>
@@ -37,13 +37,13 @@ img { max-width: 100%; }
 .stack.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .layer .langs-line { font-family: 'Mukta', 'Noto Sans Kannada', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Bengali', system-ui, sans-serif; font-size: 1.1rem; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: var(--step-0); line-height: 1.55; overflow-x: hidden; transition: background-color .5s, color .5s; }
-a { color: var(--accent); }
+a { color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 h1, h2, h3 { font-family: var(--font-display); line-height: 1.05; margin: 0; text-wrap: balance; }
 p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; }
-:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 3px; border-radius: 8px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 8px; }
 .wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.eyebrow { font-size: var(--step--1); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+.eyebrow { font-size: var(--step--1); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--eyebrow); }
 
 /* Liquid glass: the .glass surface itself lives in tokens.css */
 .liquid { -webkit-backdrop-filter: blur(14px) saturate(190%); backdrop-filter: url(#liquid) blur(14px) saturate(190%); }
@@ -53,15 +53,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bgfx { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .bgfx svg { position: absolute; display: block; }
 .bgfx .waves { left: 0; bottom: 0; width: 100%; height: 46%; }
-.bgfx .blob { width: 620px; max-width: 90vw; aspect-ratio: 1; filter: blur(2px); }
+.bgfx .blob { width: 620px; max-width: 90vw; aspect-ratio: 1; filter: blur(48px); opacity: .55; }
 .bgfx .b1 { right: -120px; top: -120px; }
 .bgfx .b2 { left: -220px; top: 38%; width: 460px; opacity: .7; }
-.w1 { fill: color-mix(in oklab, var(--accent-3) 55%, var(--bg)); }
-.w2 { fill: color-mix(in oklab, var(--accent) 38%, var(--bg)); }
-.w3 { fill: color-mix(in oklab, var(--accent) 70%, var(--bg)); }
-.w4 { fill: var(--accent); }
-.bl1 { fill: color-mix(in oklab, var(--accent-3) 70%, transparent); }
-.bl2 { fill: color-mix(in oklab, var(--accent-2) 45%, transparent); }
+.w1 { fill: color-mix(in oklab, var(--accent) 26%, var(--black)); }
+.w2 { fill: color-mix(in oklab, var(--accent-2) 16%, var(--black)); }
+.w3 { fill: color-mix(in oklab, var(--accent) 8%, var(--black)); }
+.w4 { fill: var(--black); }
+.bl1 { fill: color-mix(in oklab, var(--accent) 55%, transparent); }
+.bl2 { fill: color-mix(in oklab, var(--accent-2) 42%, transparent); }
 nav { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: .6rem; }
 .logo { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; color: var(--ink); text-decoration: none; }
 .logo .mark { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); }
@@ -135,15 +135,15 @@ footer .foot { display: flex; flex-direction: column; gap: .8rem; }
 /* 3D stage */
 .stage { position: relative; perspective: 1400px; height: 640px; display: grid; place-items: center; }
 .rig { position: relative; transform-style: preserve-3d; transform: rotateY(-18deg) rotateX(8deg); will-change: transform; }
-.phone { position: relative; width: 300px; height: 610px; border-radius: 46px; padding: 12px; background: linear-gradient(160deg, #1B2A25, #0A1411); box-shadow: 0 40px 80px -30px rgba(0,0,0,.55), inset 0 0 0 2px #2C3E37; transform-style: preserve-3d; }
-.phone::after { content: ""; position: absolute; inset: 0; border-radius: 46px; background: #050B09; transform: translateZ(-16px); }
-.screen { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #F4F7F5; color: #12211D; font-family: 'Mukta', 'Noto Sans Kannada', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Bengali', system-ui, sans-serif; transform: translateZ(1px); }
-.notch { position: absolute; top: 8px; left: 50%; width: 92px; height: 24px; margin-left: -46px; border-radius: 14px; background: #0A1411; z-index: 5; }
+.phone { position: relative; width: 300px; height: 610px; border-radius: 46px; padding: 12px; background: linear-gradient(160deg, #2A2230, #0E0C10); box-shadow: 0 40px 80px -30px rgba(0,0,0,.7), 0 0 90px -20px color-mix(in oklab, #FF6FA3 45%, transparent), inset 0 0 0 2px #3A3040; transform-style: preserve-3d; }
+.phone::after { content: ""; position: absolute; inset: 0; border-radius: 46px; background: #050406; transform: translateZ(-16px); }
+.screen { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #F7F3F5; color: #121014; font-family: 'Mukta', 'Noto Sans Kannada', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Bengali', system-ui, sans-serif; transform: translateZ(1px); }
+.notch { position: absolute; top: 8px; left: 50%; width: 92px; height: 24px; margin-left: -46px; border-radius: 14px; background: #0E0C10; z-index: 5; }
 .scr { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .scr[hidden] { display: none !important; }
 .appbar { height: 64px; padding: 26px 16px 0; display: flex; align-items: center; justify-content: space-between; background: #fff; border-bottom: 1px solid #D6DEDA; font-size: 13px; }
-.appbar b { font-size: 18px; color: #0B6B57; font-weight: 800; }
-.say { margin: 10px 10px 0; padding: 10px 12px; border-radius: 14px; background: #0B6B57; color: #fff; font-size: 13px; line-height: 1.35; }
+.appbar b { font-size: 18px; color: #C2255C; font-weight: 800; }
+.say { margin: 10px 10px 0; padding: 10px 12px; border-radius: 14px; background: #C2255C; color: #fff; font-size: 13px; line-height: 1.35; }
 .say b { display: block; font-size: 15px; margin-top: 2px; }
 .rows { margin: 8px 10px 0; border-radius: 14px; background: #fff; border: 1px solid #D6DEDA; overflow: hidden; }
 .r { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 12px; border-bottom: 1px solid #E6ECE9; font-size: 12px; color: #4A5A55; min-height: 36px; }
@@ -155,11 +155,11 @@ footer .foot { display: flex; flex-direction: column; gap: .8rem; }
 .ab { height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; }
 .ab.yes { background: #0B6B57; color: #fff; }
 .ab.again { border: 2px solid #A84A00; color: #7A3600; background: #fff; font-size: 14px; height: 38px; }
-.rec { background: #0B3F35; color: #fff; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; }
+.rec { background: #0E0C10; color: #fff; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; }
 .rec .t1 { font-size: 26px; font-weight: 800; }
 .bars { display: flex; gap: 5px; align-items: center; height: 70px; }
 .bars i { width: 6px; border-radius: 3px; background: #fff; height: 20px; }
-.transcript { font-size: 14px; line-height: 1.45; color: #CFE6DE; min-height: 84px; max-width: 240px; }
+.transcript { font-size: 14px; line-height: 1.45; color: #D9CCD4; min-height: 84px; max-width: 240px; }
 .saved { align-items: center; justify-content: center; gap: 14px; background: #F4F7F5; text-align: center; }
 .tick { width: 96px; height: 96px; border-radius: 50%; background: #0B6B57; color: #fff; display: grid; place-items: center; }
 /* Floating labels sit only in the empty space beside the phone, never over its screen. */
@@ -172,7 +172,8 @@ footer .foot { display: flex; flex-direction: column; gap: .8rem; }
 .f3 { top: 150px; transform: translateZ(50px); }
 .f4 { top: 390px; transform: translateZ(70px); }
 .ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); flex-shrink: 0; }
-.ico.amber { background: var(--accent-2); color: #1E1300; }
+.ico.alt { background: var(--tint); color: var(--on-tint); }
+.ico.ok { background: var(--ok); color: var(--on-ok); }
 
 .steps { position: relative; z-index: 2; margin-top: 2.6rem; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 10px; }
 .step { padding: .7rem .8rem; border-radius: 14px; display: flex; flex-direction: column; gap: 2px; transition: background-color .3s, color .3s; min-width: 0; }
@@ -341,7 +342,7 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
   </filter>
 </svg>
 
-<header class="hero" id="top">
+<header class="hero band-dark" id="top">
   <div class="bgfx" id="bgfx" aria-hidden="true"></div>
   <div class="wrap">
     <nav>
@@ -386,7 +387,7 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
               <div class="notch"></div>
               <!-- recording -->
               <div class="scr rec" id="scr-rec" hidden>
-                <div style="font-size:14px;color:#CFE6DE;font-weight:600">● <span id="p-recording">रिकॉर्ड हो रहा है</span></div>
+                <div style="font-size:14px;color:#D9CCD4;font-weight:600">● <span id="p-recording">रिकॉर्ड हो रहा है</span></div>
                 <div class="t1" id="p-listening">सुन रही हूँ…</div>
                 <div class="bars" id="bars"></div>
                 <div class="transcript" id="transcript"></div>
@@ -415,9 +416,9 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
             </div>
           </div>
           <div class="floater glass f1"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 12h3l3-7 4 14 3-7h3"/></svg></span><span>codemix<small>her language + English terms</small></span></div>
-          <div class="floater glass f2"><span class="ico amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg></span><span>keyterms<small>BCG · OPV · Pentavalent</small></span></div>
-          <div class="floater glass f3"><span class="ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>7.2 किलो<small>range-checked</small></span></div>
-          <div class="floater glass f4"><span class="ico amber"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M3 3l18 18"/></svg></span><span>No signal?<small>जब सिग्नल आएगा, भेज देंगे</small></span></div>
+          <div class="floater glass f2"><span class="ico alt"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg></span><span>keyterms<small>BCG · OPV · Pentavalent</small></span></div>
+          <div class="floater glass f3"><span class="ico ok"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>7.2 किलो<small>range-checked</small></span></div>
+          <div class="floater glass f4"><span class="ico alt"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M3 3l18 18"/></svg></span><span>No signal?<small>जब सिग्नल आएगा, भेज देंगे</small></span></div>
         </div>
       </div>
     </div>
@@ -537,7 +538,7 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
     </div>
   </section>
 
-  <section class="outro" id="outro">
+  <section class="outro band-dark" id="outro">
     <div class="waves" id="outro-waves" aria-hidden="true"></div>
     <div class="wrap inner">
       <span class="eyebrow">Bol Didi</span>
@@ -546,7 +547,7 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
     </div>
   </section>
 </main>
-<footer><div class="wrap foot">
+<footer class="band-dark"><div class="wrap foot">
   <nav class="flinks" aria-label="Links">
     <a href="https://github.com/Jakmaroli/Bol-Didi">GitHub</a>
     <a class="video-link" href="#" hidden>Demo video</a>
@@ -693,6 +694,7 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
 
   /* ---------- Palette lab (try colours and fonts live) ---------- */
   const PALETTES = {
+    'Pink & black':    { light: ['#C2255C', '#7FC8B2', '#F7C6D8'], dark: ['#FF6FA3', '#3CC29B', '#5A2440'] },
     'Anganwadi green': { light: ['#0B6B57', '#B97806', '#7FC8B2'], dark: ['#3CC29B', '#F2B53A', '#2F7F6A'] },
     'Haldi & indigo':  { light: ['#2E3A8C', '#B36B00', '#F3C969'], dark: ['#9AA8FF', '#F5B53D', '#3A478F'] },
     'Lotus':           { light: ['#A82D63', '#23735F', '#F2A7C3'], dark: ['#FF86BA', '#5CC3A8', '#7A2350'] },
@@ -703,16 +705,18 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
     'Rozha One + Hind': ["'Rozha One', Georgia, serif", "'Hind', system-ui, sans-serif"],
     'Tiro + Mukta': ["'Tiro Devanagari Hindi', Georgia, serif", "'Mukta', system-ui, sans-serif"],
   };
-  let pal = store.get('bd-pal') || 'Anganwadi green', font = store.get('bd-font') || 'Baloo 2 + Mukta', theme = store.get('bd-theme') || 'System', custom = null;
-  if (!PALETTES[pal]) pal = 'Anganwadi green'; if (!FONTS[font]) font = 'Baloo 2 + Mukta';
+  let pal = store.get('bd-pal') || 'Pink & black', font = store.get('bd-font') || 'Baloo 2 + Mukta', theme = store.get('bd-theme') || 'System', custom = null;
+  if (!PALETTES[pal]) pal = 'Pink & black'; if (!FONTS[font]) font = 'Baloo 2 + Mukta';
   const isDark = () => root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   function hsl(h, s, l) { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
     return '#' + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('').toUpperCase(); }
   function apply() {
     if (theme === 'System') delete root.dataset.theme; else root.dataset.theme = theme.toLowerCase();
     const set = custom || PALETTES[pal], c = set[isDark() ? 'dark' : 'light'];
-    root.style.setProperty('--accent', c[0]); root.style.setProperty('--accent-2', c[1]); root.style.setProperty('--accent-3', c[2]);
-    root.style.setProperty('--font-display', FONTS[font][0]); root.style.setProperty('--font-body', FONTS[font][1]);
+    // the defaults come from tokens.css; the lab only overrides when something else is picked
+    ['--accent', '--accent-2', '--accent-3'].forEach((k, i) => custom || pal !== 'Pink & black' ? root.style.setProperty(k, c[i]) : root.style.removeProperty(k));
+    if (font === 'Baloo 2 + Mukta') { root.style.removeProperty('--font-display'); root.style.removeProperty('--font-body'); }
+    else { root.style.setProperty('--font-display', FONTS[font][0]); root.style.setProperty('--font-body', FONTS[font][1]); }
     renderLab();
   }
   function opt(label, pressed, onClick, extra = '') { const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.setAttribute('aria-pressed', pressed); b.innerHTML = extra + label; b.onclick = onClick; return b; }
