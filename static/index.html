@@ -131,7 +131,7 @@ h1.big .en { display: block; font-size: .5em; font-weight: 700; color: var(--ink
 .floater { position: absolute; padding: .55rem .85rem; font-size: .9rem; font-weight: 600; color: var(--ink); white-space: nowrap; display: flex; align-items: center; gap: 8px; border-radius: 16px; }
 .floater small { display: block; font-weight: 500; color: var(--muted); font-size: .78rem; }
 .f1 { left: -170px; top: 70px; transform: translateZ(120px); }
-.f2 { right: -150px; top: 210px; transform: translateZ(170px); }
+.f2 { left: -200px; top: 215px; transform: translateZ(170px); }
 .f3 { left: -130px; bottom: 120px; transform: translateZ(90px); }
 .f4 { right: -120px; bottom: 40px; transform: translateZ(140px); }
 .ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); flex-shrink: 0; }
@@ -211,7 +211,7 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
 @media (max-width: 560px) {
   .stage { height: 560px; }
   .rig { transform: scale(.86) rotateY(-10deg) rotateX(6deg); }
-  .f1, .f3 { left: -40px; } .f2, .f4 { right: -36px; }
+  .f1, .f3 { left: -40px; } .f2, .f4 { right: -36px; } .f2 { left: auto; top: -24px; }
   .cards, .stats, .stack { grid-template-columns: minmax(0, 1fr); }
   .navlinks .hide-sm { display: none; }
 }
