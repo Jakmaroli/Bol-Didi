@@ -11,8 +11,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+ROOT = Path(__file__).resolve().parent.parent.parent
+BACKEND = ROOT / "backend"
+sys.path.insert(0, str(BACKEND))
 os.environ.pop("SARVAM_API_KEY", None)
 os.environ["SEED_DEMO"] = "1"
 
@@ -62,7 +63,7 @@ check("manifest has the right type", anon.get("/manifest.webmanifest").headers["
 check("logged-out start-up check answers quietly", anon.get("/api/me?soft=1").json()["user"] is None)
 
 # 2. every language has the same keys as Hindi
-i18n = json.loads((ROOT / "static" / "i18n.json").read_text(encoding="utf-8"))
+i18n = json.loads((ROOT / "frontend" / "i18n.json").read_text(encoding="utf-8"))
 
 
 def keys(o, p=""):

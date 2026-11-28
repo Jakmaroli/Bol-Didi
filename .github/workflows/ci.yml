@@ -22,13 +22,13 @@ jobs:
           cache: pip
 
       - name: Install
-        run: pip install -r requirements.txt
+        run: pip install -r backend/requirements.txt
 
       - name: Server compiles
-        run: python -m py_compile server.py
+        run: python -m py_compile backend/server.py
 
       - name: Smoke tests (demo mode, no key)
-        run: python tests/smoke_test.py
+        run: python backend/tests/smoke_test.py
 
       - name: No secrets or data committed
         run: |

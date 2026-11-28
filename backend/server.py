@@ -39,8 +39,8 @@ from fastapi.staticfiles import StaticFiles
 # ----------------------------------------------------------------------------
 # CONFIG (all overridable from the environment / .env)
 # ----------------------------------------------------------------------------
-BASE = Path(__file__).parent
-STATIC = BASE / "static"
+BASE = Path(__file__).parent.parent
+STATIC = BASE / "frontend"
 DATA = BASE / "data"
 AUDIO = DATA / "audio"
 AUDIO.mkdir(parents=True, exist_ok=True)
@@ -48,7 +48,7 @@ DB_PATH = DATA / "boldidi.sqlite3"
 
 
 def _load_env():
-    env = BASE / ".env"
+    env = Path(__file__).parent / ".env"
     if env.exists():
         for line in env.read_text().splitlines():
             if "=" in line and not line.strip().startswith("#"):
