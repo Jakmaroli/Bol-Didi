@@ -7,36 +7,24 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230B6B57'/%3E%3Crect x='9' y='4' width='6' height='10' rx='3' fill='%23fff'/%3E%3Cpath d='M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20' stroke='%23fff' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <meta name="description" content="Bol Didi: anganwadi workers speak a child's visit in their own language, hear it read back, and save it. Seven Indian languages, works offline.">
 <meta name="bd-app" content="/app">
-<title>Bol Didi</title>
+<title>Bol Didi · Speak the visit, skip the typing</title>
+<!-- <link rel="canonical" href="https://YOUR-LIVE-URL/"> : fill in once the live URL exists -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Bol Didi · Speak the visit, skip the typing">
+<meta property="og:description" content="Anganwadi workers speak a child's visit in their own language, hear it read back, and tap yes. Seven Indian languages, works offline.">
+<meta property="og:image" content="/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bol Didi: a phone showing a child's visit record filled from one spoken Hindi sentence">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bol Didi · Speak the visit, skip the typing">
+<meta name="twitter:description" content="Anganwadi workers speak a child's visit in their own language, hear it read back, and tap yes.">
+<meta name="twitter:image" content="/og.png">
+<link rel="stylesheet" href="/tokens.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Mukta:wght@400;500;700&family=Rozha+One&family=Hind:wght@400;600&family=Tiro+Devanagari+Hindi&family=Noto+Sans+Kannada:wght@400;700&family=Noto+Sans+Tamil:wght@400;700&family=Noto+Sans+Telugu:wght@400;700&family=Noto+Sans+Bengali:wght@400;700&display=swap">
 <style>
 /* Layout: a tilted 3D phone hero over generated waves, then four calm bands, with a glass palette lab docked bottom-right. */
-:root {
-  --bg-base: #F1F5F1; --surface: #FFFFFF; --ink: #10201B; --muted: #4B5C56; --line: #CFDAD4;
-  --accent: #0B6B57; --accent-2: #B97806; --accent-3: #7FC8B2; --on-accent: #F4FAF7;
-  --warn: #9A3B00; --warn-bg: #FFF0E0;
-  --bg: color-mix(in oklab, var(--accent) 6%, var(--bg-base));
-  --glass: color-mix(in oklab, var(--surface) 42%, transparent);
-  --glass-edge: color-mix(in oklab, #FFFFFF 70%, transparent);
-  --shadow: 0 18px 40px -18px color-mix(in oklab, var(--accent) 45%, #000);
-  --font-display: 'Baloo 2', 'Mukta', system-ui, sans-serif;
-  --font-body: 'Mukta', 'Hind', system-ui, sans-serif;
-  --step--1: 0.9rem; --step-0: 1.08rem; --step-1: 1.35rem; --step-2: 1.9rem; --step-3: clamp(2.4rem, 5vw, 3.6rem); --step-4: clamp(3.2rem, 8vw, 6rem);
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg-base: #08130F; --surface: #13231D; --ink: #E7F1EC; --muted: #A2B8AF; --line: #24392F;
-  --accent: #3CC29B; --accent-2: #F2B53A; --accent-3: #2F7F6A; --on-accent: #06130E;
-  --warn: #FFB27A; --warn-bg: #3A2210;
-  --glass: color-mix(in oklab, var(--surface) 38%, transparent); --glass-edge: color-mix(in oklab, #FFFFFF 22%, transparent);
-  --shadow: 0 18px 40px -18px #000; color-scheme: dark; } }
-:root[data-theme="dark"] {
-  --bg-base: #08130F; --surface: #13231D; --ink: #E7F1EC; --muted: #A2B8AF; --line: #24392F;
-  --accent: #3CC29B; --accent-2: #F2B53A; --accent-3: #2F7F6A; --on-accent: #06130E;
-  --warn: #FFB27A; --warn-bg: #3A2210;
-  --glass: color-mix(in oklab, var(--surface) 38%, transparent); --glass-edge: color-mix(in oklab, #FFFFFF 22%, transparent);
-  --shadow: 0 18px 40px -18px #000; color-scheme: dark; }
-
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 [hidden] { display: none !important; }
@@ -57,11 +45,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .eyebrow { font-size: var(--step--1); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
 
-/* Liquid glass */
-.glass { position: relative; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
-  border: 1px solid var(--glass-edge); border-radius: 22px; box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 -10px 24px -18px color-mix(in oklab, var(--accent) 60%, transparent), var(--shadow); isolation: isolate; }
-.glass::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
-  background: linear-gradient(135deg, color-mix(in oklab, #fff 45%, transparent) 0%, transparent 38%, transparent 70%, color-mix(in oklab, #fff 18%, transparent) 100%); opacity: .55; }
+/* Liquid glass: the .glass surface itself lives in tokens.css */
 .liquid { -webkit-backdrop-filter: blur(14px) saturate(190%); backdrop-filter: url(#liquid) blur(14px) saturate(190%); }
 
 /* HERO */
@@ -82,7 +66,7 @@ nav { position: relative; z-index: 3; display: flex; align-items: center; justif
 .logo { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; color: var(--ink); text-decoration: none; }
 .logo .mark { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); }
 .navlinks { display: flex; gap: 8px; flex-wrap: wrap; }
-.chipbtn { display: inline-flex; align-items: center; gap: 8px; padding: .5rem .95rem; border-radius: 999px; font-weight: 600; font-size: .95rem; text-decoration: none; color: var(--ink); border: 1px solid var(--glass-edge); }
+.chipbtn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; min-width: 48px; padding: .5rem .95rem; border-radius: 999px; font-weight: 600; font-size: .95rem; text-decoration: none; color: var(--ink); border: 1px solid var(--glass-edge); }
 .hero-grid { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 2rem; align-items: center; padding-top: 2.5rem; }
 .hero-copy { display: flex; flex-direction: column; gap: 1.3rem; min-width: 0; }
 .pill { align-self: flex-start; display: inline-flex; gap: 8px; align-items: center; padding: .4rem .9rem; border-radius: 999px; font-size: .92rem; font-weight: 600; }
@@ -97,6 +81,56 @@ h1.big .en { display: block; font-size: .5em; font-weight: 700; color: var(--ink
 .btn.primary { background: var(--accent); color: var(--on-accent); box-shadow: 0 10px 24px -10px var(--accent); }
 .btn.ghost { color: var(--ink); }
 .btn:hover { transform: translateY(-1px); }
+
+.menubtn { display: none; padding: 0; }
+.menu { position: absolute; z-index: 20; top: 78px; right: max(16px, calc((100% - 1180px) / 2 + 16px)); width: min(320px, calc(100vw - 32px)); padding: 10px; display: flex; flex-direction: column; gap: 2px; background: var(--glass-strong); }
+.menu a { display: flex; align-items: center; min-height: 48px; padding: 0 14px; border-radius: 12px; color: var(--ink); text-decoration: none; font-weight: 700; }
+.menu a:hover, .menu a:focus-visible { background: var(--tint); }
+.btn { min-height: 52px; }
+.lchip { min-height: 48px; min-width: 48px; }
+.word.keep { white-space: nowrap; }
+.showall { display: none; }
+.card summary { list-style: none; cursor: default; }
+.card summary::-webkit-details-marker { display: none; }
+.card summary h3 { display: inline; }
+
+.ba-note { margin-top: .8rem; }
+.sub { margin: 3rem 0 1rem; font-size: var(--step-2); font-weight: 800; }
+/* Inside the app */
+.shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.shot { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 0; }
+.phone-frame.mini { width: min(250px, 100%); aspect-ratio: 390 / 844; padding: 8px; border-radius: 34px; box-sizing: content-box; }
+.phone-frame.mini .phone-screen { border-radius: 27px; }
+.phone-frame.mini img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.shot figcaption { max-width: 30ch; text-align: center; color: var(--muted); }
+.shot figcaption b { display: block; color: var(--ink); font-family: var(--font-display); font-size: 1.2rem; }
+/* Before / after */
+.ba { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.ba-col { padding: 1.3rem; display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
+.ba-k { font-size: .82rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--warn); }
+.ba-col.now .ba-k { color: var(--accent); }
+.ba-col p { color: var(--muted); }
+.form-mock { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.form-mock i { font-style: normal; font-size: .66rem; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 14px 6px 4px; background: var(--surface); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paper { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border-radius: 8px; background: #FBF6E9; border: 1px solid #E5DBC0; }
+.paper span { height: 9px; border-bottom: 1px solid #C9BFA4; }
+.bubble { align-self: flex-start; padding: .8rem 1rem; border-radius: 18px 18px 18px 4px; background: var(--accent); color: var(--on-accent); font-weight: 600; line-height: 1.4; font-family: var(--font-body); }
+.arrow { font-size: 1.6rem; color: var(--accent); line-height: 1; }
+.rec-mock { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-family: var(--font-body); }
+.rec-mock span { padding: .45rem .6rem; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+.rec-mock b { display: block; color: var(--ink); font-size: 1rem; }
+.rec-mock b.due { color: var(--warn); }
+/* FAQ */
+.faq { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.faq details { padding: 0; border-radius: var(--r-lg); }
+.faq summary { min-height: 56px; padding: .9rem 1.1rem; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 12px; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; font-size: 1.4rem; color: var(--accent); }
+.faq details[open] summary::after { content: "−"; }
+.faq details p { padding: 0 1.1rem 1rem; color: var(--muted); }
+footer .foot { display: flex; flex-direction: column; gap: .8rem; }
+.flinks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.flinks a { min-height: 48px; display: inline-flex; align-items: center; font-weight: 700; }
 
 /* 3D stage */
 .stage { position: relative; perspective: 1400px; height: 640px; display: grid; place-items: center; }
@@ -128,12 +162,15 @@ h1.big .en { display: block; font-size: .5em; font-weight: 700; color: var(--ink
 .transcript { font-size: 14px; line-height: 1.45; color: #CFE6DE; min-height: 84px; max-width: 240px; }
 .saved { align-items: center; justify-content: center; gap: 14px; background: #F4F7F5; text-align: center; }
 .tick { width: 96px; height: 96px; border-radius: 50%; background: #0B6B57; color: #fff; display: grid; place-items: center; }
-.floater { position: absolute; padding: .55rem .85rem; font-size: .9rem; font-weight: 600; color: var(--ink); white-space: nowrap; display: flex; align-items: center; gap: 8px; border-radius: 16px; }
-.floater small { display: block; font-weight: 500; color: var(--muted); font-size: .78rem; }
-.f1 { left: -170px; top: 70px; transform: translateZ(120px); }
-.f2 { left: -200px; top: 215px; transform: translateZ(170px); }
-.f3 { left: -130px; bottom: 120px; transform: translateZ(90px); }
-.f4 { right: -120px; bottom: 40px; transform: translateZ(140px); }
+/* Floating labels sit only in the empty space beside the phone, never over its screen. */
+.floater { position: absolute; width: 168px; padding: .55rem .75rem; font-size: .9rem; font-weight: 700; color: var(--ink); line-height: 1.2; display: flex; align-items: center; gap: 8px; border-radius: 16px; background: var(--glass-strong); }
+.floater small { display: block; font-weight: 500; color: var(--muted); font-size: .78rem; margin-top: 2px; }
+.f1, .f2 { right: calc(100% + 28px); }
+.f3, .f4 { left: calc(100% + 28px); }
+.f1 { top: 64px; transform: translateZ(60px); }
+.f2 { top: 250px; transform: translateZ(80px); }
+.f3 { top: 150px; transform: translateZ(50px); }
+.f4 { top: 390px; transform: translateZ(70px); }
 .ico { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); flex-shrink: 0; }
 .ico.amber { background: var(--accent-2); color: #1E1300; }
 
@@ -200,20 +237,96 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
 .row2 { display: flex; gap: 8px; flex-wrap: wrap; }
 .note { font-size: .82rem; color: var(--muted); }
 
+@media (max-width: 1339px) {
+  .f2, .f3 { display: none; }
+  .f1 { top: 20px; }
+  .f4 { left: auto; right: calc(100% + 28px); top: 150px; }
+}
 @media (max-width: 900px) {
   .hero-grid { grid-template-columns: minmax(0, 1fr); }
-  .stage { height: 600px; }
+  .stage { height: 760px; align-items: start; padding-top: 20px; }
+  .floater { transform: none; width: 158px; }
+  .f1, .f4 { top: calc(100% + 22px); right: auto; }
+  .f1 { left: -14px; } .f4 { left: auto; right: -14px; }
   .stats, .stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stack.three { grid-template-columns: minmax(0, 1fr); }
   .steps { grid-template-columns: repeat(5, minmax(120px, 1fr)); overflow-x: auto; }
 }
 @media (max-width: 560px) {
-  .stage { height: 560px; }
+  .hero { padding-bottom: 3.5rem; }
+  .hero-grid { padding-top: 1.2rem; }
+  .stage { height: 660px; padding-top: 0; }
   .rig { transform: scale(.86) rotateY(-10deg) rotateX(6deg); }
-  .f1, .f3 { left: -40px; } .f2, .f4 { right: -36px; } .f2 { left: auto; top: -24px; }
+  .floater { width: 150px; }
   .cards, .stats, .stack { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
   .navlinks .hide-sm { display: none; }
+  .menubtn { display: inline-flex; }
+}
+/* Phones: shorter page. Stats 2x2, layers as a swipe row, failures as an accordion. */
+@media (max-width: 700px) {
+  section.band { padding-block: 3.2rem; }
+  .head { margin-bottom: 1.4rem; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat { padding: 1rem .9rem; gap: .3rem; }
+  .stat .num { font-size: 2.1rem; }
+  .stat p { font-size: .9rem; line-height: 1.35; }
+  .stack, .stack.three { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 80%; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 4px 14px; margin-inline: -4px; overscroll-behavior-x: contain; }
+  .layer { scroll-snap-align: start; }
+  .cards { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .card { padding: 0; gap: 0; }
+  .card summary { cursor: pointer; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: .8rem 1.1rem; }
+  .card summary::after { content: "+"; font-size: 1.5rem; font-weight: 700; color: var(--accent); line-height: 1; }
+  .card[open] summary::after { content: "−"; }
+  .card h3 { font-size: 1.12rem; }
+  .card > p { margin: 0 1.1rem .9rem; }
+  .cards:not(.all) .card:nth-child(n+4) { display: none; }
+  .showall { display: inline-flex; margin-top: 12px; }
+  .outro { padding-block: 4rem 3rem; }
+  .shots { display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 62%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px; gap: 16px; }
+  .shot { scroll-snap-align: center; }
+  .phone-frame.mini { width: 100%; max-width: 210px; }
+  .ba { gap: 8px; }
+  .ba-col { padding: .8rem; gap: .6rem; }
+  .ba-col p { font-size: .85rem; line-height: 1.35; }
+  .form-mock { grid-template-columns: 1fr 1fr; gap: 4px; }
+  .form-mock i { padding: 9px 4px 2px; font-size: .58rem; }
+  .form-mock i:nth-child(n+9) { display: none; }
+  .bubble { font-size: .82rem; padding: .6rem .7rem; }
+  .rec-mock { grid-template-columns: 1fr; gap: 4px; }
+  .rec-mock span { font-size: .72rem; padding: .3rem .5rem; }
+  .rec-mock b { font-size: .86rem; }
+  .faq { grid-template-columns: 1fr; gap: 8px; }
+  .faq:not(.all) details:nth-child(n+4) { display: none; }
+  /* phone trims: tighter bands, smaller headings, intro paragraphs only where they carry facts */
+  section.band { padding-block: 2.4rem; }
+  .head h2 { font-size: 1.75rem; }
+  #how .head p, #inside .head p, #wrong .head p { display: none; }
+  .sub { margin: 1.8rem 0 .8rem; font-size: 1.35rem; }
+  .steps { margin-top: 1.2rem; gap: 4px; padding: 6px; }
+  .step { padding: .45rem .6rem; }
+  .step span { display: none; }
+  .hero-copy .ctas .app-link { display: none; }
+  .hero-copy { gap: 1rem; }
+  .shots { grid-auto-columns: 52%; }
+  .phone-frame.mini { max-width: 160px; padding: 6px; border-radius: 24px; }
+  .phone-frame.mini .phone-screen { border-radius: 21px; }
+  .shot figcaption { font-size: .9rem; line-height: 1.35; }
+  .shot figcaption b { font-size: 1.05rem; }
+  .paper { display: none; }
+  .ba-col p { display: none; }
+  #why .head p { display: none; }
+  .stage { height: 556px; padding-top: 6px; }
+  .rig { transform: scale(.78) rotateY(-10deg) rotateX(6deg); transform-origin: 50% 0; }
+  .hero { padding-bottom: 2.4rem; }
+  .form-mock i:nth-child(n+7) { display: none; }
+  .rec-mock span:nth-child(n+5) { display: none; }
+  .outro h2 { font-size: 2.3rem; }
+  .outro { padding-block: 3rem 2.4rem; }
+  footer { padding-block: 1.2rem 2rem; font-size: .88rem; }
+  .faq summary { min-height: 52px; padding: .7rem 1rem; font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .bgfx animate { display: none; } }
 </style>
@@ -236,10 +349,22 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
       <div class="navlinks">
         <a class="chipbtn glass hide-sm" href="#how">How it works</a>
         <a class="chipbtn glass hide-sm" href="#wrong">When things go wrong</a>
-        <a class="chipbtn glass hide-sm" href="https://github.com/Jakmaroli/bol-didi">GitHub</a>
-        <a class="chipbtn solid app-link" href="/app">Open the app</a>
+        <a class="chipbtn glass hide-sm" href="https://github.com/Jakmaroli/Bol-Didi">GitHub</a>
+        <a class="chipbtn solid demo-link" href="/app?demo=worker-hi">Try the demo</a>
+        <button class="chipbtn glass menubtn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </nav>
+    <div class="menu glass" id="menu" hidden>
+      <a href="#why">Why it matters</a>
+      <a href="#how">How it works</a>
+      <a href="#before">Before and after</a>
+      <a href="#inside">Inside the app</a>
+      <a href="#wrong">When things go wrong</a>
+      <a href="#faq">Questions</a>
+      <a href="https://github.com/Jakmaroli/Bol-Didi">Code on GitHub</a>
+      <a class="video-link" href="#" hidden>Demo video</a>
+      <a class="app-link" href="/app">Open the app</a>
+    </div>
 
     <div class="hero-grid">
       <div class="hero-copy">
@@ -247,7 +372,8 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
         <h1 class="big" id="headline"><span class="hi">बोलिए।</span><span class="en">Speak the visit. Skip the typing.</span></h1>
         <p class="lede">A voice-first record keeper for India’s 14 lakh anganwadi workers. She says one sentence in her own language, hears it read back, and taps yes.</p>
         <div class="ctas">
-          <button class="btn primary" id="play" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Play a visit</button>
+          <a class="btn primary demo-link" href="/app?demo=worker-hi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>Try the demo</a>
+          <button class="btn ghost glass" id="play" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>Play a visit</button>
           <a class="btn ghost glass app-link" href="/app">Open the app</a>
         </div>
         <div class="langrow" id="langrow"><span class="lbl">Try it in</span></div>
@@ -321,6 +447,25 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
         <div class="stat glass reveal"><div class="num" data-to="0.5" data-fmt="rs">₹0.50</div><p>estimated per record at Sarvam’s pay-as-you-go prices</p></div>
       </div>
       <p class="src">Sources: Ministry of Women and Child Development figures; time-use study of anganwadi workers (BMC); Sarvam pricing page, 27 Nov 2026.</p>
+      <h3 class="sub" id="before">Before and after</h3>
+      <div class="ba">
+        <div class="ba-col glass">
+          <div class="ba-k">Today</div>
+          <div class="form-mock" aria-hidden="true">
+            <i>Beneficiary ID</i><i>Child name</i><i>Mother name</i><i>Date of birth</i><i>Weight (kg)</i><i>Height (cm)</i><i>MUAC</i><i>Vaccine</i><i>Dose</i><i>Date given</i><i>Next due</i><i>Remarks</i>
+          </div>
+          <div class="paper" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+          <p>An English-first form with many small fields, then the same facts copied into a paper register.</p>
+        </div>
+        <div class="ba-col glass now">
+          <div class="ba-k">With Bol Didi</div>
+          <div class="bubble" lang="hi">“सुनीता की बेटी प्रिया, 18 महीने, 7.2 किलो, BCG और OPV हो गई, Pentavalent बाकी है।”</div>
+          <div class="arrow" aria-hidden="true">↓</div>
+          <div class="rec-mock" lang="hi"><span>बच्चा <b>प्रिया</b></span><span>माँ <b>सुनीता</b></span><span>उम्र <b>18 महीने</b></span><span>वज़न <b>7.2 किलो</b></span><span>टीके <b>BCG · OPV</b></span><span>बाकी <b class="due">Pentavalent</b></span></div>
+          <p>One spoken sentence becomes a checked record, read back in her language.</p>
+        </div>
+      </div>
+      <p class="note ba-note">The form on the left is an illustration with generic labels.</p>
     </div>
   </section>
 
@@ -340,17 +485,20 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
     </div>
   </section>
 
-  <section class="band" id="who">
+  <section class="band" id="inside">
     <div class="wrap">
       <div class="head reveal">
-        <span class="eyebrow">Who signs in</span>
-        <h2>One app for the worker, one view for her supervisor</h2>
-        <p>Login is a mobile number and a 4-digit PIN. No SMS code, no email, no English to type.</p>
+        <span class="eyebrow">Inside the app</span>
+        <h2>The real screens, not a mock-up</h2>
+        <p>Captured from <a href="/app">/app</a> in demo mode. Workers sign in with a mobile number and a 4-digit PIN; supervisors get their own view.</p>
       </div>
-      <div class="stack three">
-        <div class="layer glass reveal"><span class="k">Worker</span><b>Speaks, checks, saves</b><p>Her visits stay under her own login. Recordings wait on the phone when there is no signal.</p></div>
-        <div class="layer glass reveal"><span class="k">Supervisor</span><b>Sees the whole centre</b><p>Each worker’s visits this month, the latest records, and one printed register for the centre.</p></div>
-        <div class="layer glass reveal"><span class="k">7 languages</span><b class="langs-line">हिंदी · ಕನ್ನಡ · தமிழ் · తెలుగు · मराठी · বাংলা · English</b><p>Screens, spoken prompts and the read-back switch with one tap. Vaccine names stay as she says them.</p></div>
+      <div class="shots">
+        <figure class="shot"><div class="phone-frame mini"><div class="phone-screen"><img src="/shots/confirm.png" width="390" height="844" loading="lazy" alt="Check screen in Hindi: the read-back sentence above eight filled fields, with a yes button"></div></div>
+          <figcaption><b>Read back, then yes</b>She hears the record in her language and checks all eight fields before saving.</figcaption></figure>
+        <figure class="shot"><div class="phone-frame mini"><div class="phone-screen"><img src="/shots/missing.png" width="390" height="844" loading="lazy" alt="The weight row is red and empty; a button asks her to say only the weight; yes is locked"></div></div>
+          <figcaption><b>Weight missing</b>The row turns red, yes locks, and she is asked to say only the weight.</figcaption></figure>
+        <figure class="shot"><div class="phone-frame mini"><div class="phone-screen"><img src="/shots/supervisor.png" width="390" height="844" loading="lazy" alt="Supervisor view: tiles for visits, active workers and vaccines due, then children with vaccines due"></div></div>
+          <figcaption><b>Supervisor view</b>Visits this month, who is active, and which children still have vaccines due.</figcaption></figure>
       </div>
     </div>
   </section>
@@ -363,13 +511,29 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
         <p>The worker is never left at an error screen. Bol Didi tells her, in Hindi, what to say next.</p>
       </div>
       <div class="cards" id="cards">
-        <div class="card glass warn"><h3>Noise, unclear audio</h3><p class="hindi">“आपकी आवाज़ साफ़ नहीं आई, कृपया शांत जगह में फिर से बोलें।”</p><p>The clip is kept, so nothing she said is lost.</p></div>
-        <div class="card glass warn"><h3>Weight not said</h3><p class="hindi">“वज़न नहीं मिला। कृपया सिर्फ़ वज़न बोलें।”</p><p>The row turns red and हाँ stays locked until it is filled.</p></div>
-        <div class="card glass warn"><h3>72 kilo for 7.2</h3><p class="hindi">“वज़न 72 सुना। क्या यह सही है?”</p><p>A range check catches the slip and asks again.</p></div>
-        <div class="card glass"><h3>Hindi with English terms</h3><p class="hindi">“BCG और OPV हो गई”</p><p>“बीसीजी” and “BCG” land on the same vaccine.</p></div>
-        <div class="card glass"><h3>No signal</h3><p class="hindi">“जब सिग्नल आएगा, भेज देंगे।”</p><p>Saved on the phone, sent later, then waits for her review.</p></div>
-        <div class="card glass"><h3>Still not right</h3><p class="hindi">उस लाइन को छूकर ठीक करें</p><p>Any row can be fixed by keyboard before saving.</p></div>
+        <details class="card glass warn" open><summary><h3>Noise, unclear audio</h3></summary><p class="hindi">“आपकी आवाज़ साफ़ नहीं आई, कृपया शांत जगह में फिर से बोलें।”</p><p>The clip is kept, so nothing she said is lost.</p></details>
+        <details class="card glass warn" open><summary><h3>Weight not said</h3></summary><p class="hindi">“वज़न नहीं मिला। कृपया सिर्फ़ वज़न बोलें।”</p><p>The row turns red and हाँ stays locked until it is filled.</p></details>
+        <details class="card glass warn" open><summary><h3>72 kilo for 7.2</h3></summary><p class="hindi">“वज़न 72 सुना। क्या यह सही है?”</p><p>A range check catches the slip and asks again.</p></details>
+        <details class="card glass" open><summary><h3>Hindi with English terms</h3></summary><p class="hindi">“BCG और OPV हो गई”</p><p>“बीसीजी” and “BCG” land on the same vaccine.</p></details>
+        <details class="card glass" open><summary><h3>No signal</h3></summary><p class="hindi">“जब सिग्नल आएगा, भेज देंगे।”</p><p>Saved on the phone, sent later, then waits for her review.</p></details>
+        <details class="card glass" open><summary><h3>Still not right</h3></summary><p class="hindi">उस लाइन को छूकर ठीक करें</p><p>Any row can be fixed by keyboard before saving.</p></details>
       </div>
+      <button class="btn ghost glass showall" id="showall" type="button" aria-controls="cards" aria-expanded="false">Show all six</button>
+    </div>
+  </section>
+
+  <section class="band" id="faq">
+    <div class="wrap">
+      <div class="head reveal"><span class="eyebrow">Questions</span><h2>Straight answers</h2></div>
+      <div class="faq" id="faq-list">
+        <details class="glass"><summary>Does it write into Poshan Tracker?</summary><p>No. Poshan Tracker has no public API for writing data. Bol Didi exports a CSV and prints the monthly register supervisors already audit. Direct entry would need a state ICDS partnership.</p></details>
+        <details class="glass"><summary>Does it work offline?</summary><p>Yes. The app is cached on the phone, so it opens with no signal. Recordings wait on the phone and are sent when signal returns, then wait for her to check them.</p></details>
+        <details class="glass"><summary>How accurate is it?</summary><p>Not yet measured on real field recordings. Every record is read back and needs her “yes”, and impossible numbers are blocked, so errors are caught before saving.</p></details>
+        <details class="glass"><summary>Is children’s data safe?</summary><p>Each worker sees only her own visits; supervisors see only their centre. PINs are salted and hashed, and sessions use HttpOnly cookies. With a key set, audio goes to Sarvam for transcription. A field deployment would need a data-protection review first.</p></details>
+        <details class="glass"><summary>Which languages?</summary><p>Hindi, Kannada, Tamil, Telugu, Marathi, Bengali and English. Adding one is one block of text; the translations still need review by native speakers.</p></details>
+        <details class="glass"><summary>What does it cost?</summary><p>About ₹0.50 per record, estimated from Sarvam’s pay-as-you-go prices (27 Nov 2026). The demo runs with no key and costs nothing.</p></details>
+      </div>
+      <button class="btn ghost glass showall" id="faqall" type="button" aria-controls="faq-list" aria-expanded="false">Show all questions</button>
     </div>
   </section>
 
@@ -378,11 +542,19 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
     <div class="wrap inner">
       <span class="eyebrow">Bol Didi</span>
       <h2>She already says it out loud. <em>Now that is the record.</em></h2>
-      <div class="ctas"><a class="btn primary app-link" href="/app">Open the app</a><a class="btn ghost glass" href="https://github.com/Jakmaroli/bol-didi">Code on GitHub</a></div>
+      <div class="ctas"><a class="btn primary demo-link" href="/app?demo=worker-hi">Try the demo</a><a class="btn ghost glass app-link" href="/app">Open the app</a></div>
     </div>
   </section>
 </main>
-<footer><div class="wrap">Prototype by Janaki Abhaya Kumar, NIE Mysuru · Built for India Runs on Voice (Scaler × Wispr Flow) · The phone demo on this page uses sample data</div></footer>
+<footer><div class="wrap foot">
+  <nav class="flinks" aria-label="Links">
+    <a href="https://github.com/Jakmaroli/Bol-Didi">GitHub</a>
+    <a class="video-link" href="#" hidden>Demo video</a>
+    <a class="deck-link" href="#" hidden>Pitch deck</a>
+    <a href="https://github.com/Jakmaroli/Bol-Didi/blob/main/LICENSE">MIT licence</a>
+  </nav>
+  <p>Built by voice with Wispr Flow · Prototype by Janaki Abhaya Kumar, NIE Mysuru · India Runs on Voice (Scaler × Wispr Flow) · The phone demo on this page uses sample data</p>
+</div></footer>
 
 <button class="lab-toggle glass liquid" id="labBtn" type="button" aria-expanded="false" aria-controls="lab">
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.4" fill="currentColor"/><circle cx="12" cy="7.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="10" r="1.4" fill="currentColor"/><path d="M12 21a2.5 2.5 0 0 1 0-5h2"/></svg>
@@ -411,6 +583,10 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const root = document.documentElement;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Paste the unlisted YouTube link here once it exists; the menu shows "Demo video" only when it is set.
+  const VIDEO_URL = '';
+  const DECK_URL = '';   // paste the pitch-deck PDF link here; the footer shows it only when set
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 
   /* ---------- Generated backgrounds (waves + morphing blobs) ---------- */
@@ -448,14 +624,14 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
 
   /* ---------- Text effect on the headline (per-word blur-in) ---------- */
   const h1 = $('#headline');
-  h1.querySelectorAll('.hi, .en').forEach(line => {
-    line.innerHTML = line.textContent.split(/(\s+)/).map(w => w.trim() ? `<span class="word">${w}</span>` : w).join('');
-  });
+  // A sentence stop (। or .) stays glued to its word: it is never split into its own span.
+  const splitWords = line => { line.innerHTML = line.textContent.trim().split(/(\s+)/).map(w => w.trim() ? `<span class="word keep">${esc(w)}</span>` : w).join(''); };
+  h1.querySelectorAll('.hi, .en').forEach(splitWords);
   if (M && !RM) M.animate(h1.querySelectorAll('.word'), { opacity: [0, 1], filter: ['blur(10px)', 'blur(0px)'], y: [14, 0] }, { duration: .6, delay: M.stagger(.07, { startDelay: .15 }) });
 
   /* ---------- 3D tilt (phone rig follows the pointer) ---------- */
   const stage = $('#stage'), rig = $('#rig');
-  const baseY = innerWidth < 560 ? -10 : -18, baseX = innerWidth < 560 ? 6 : 8, sc = innerWidth < 560 ? .86 : 1;
+  const baseY = innerWidth < 560 ? -10 : -18, baseX = innerWidth < 560 ? 6 : 8, sc = innerWidth <= 700 ? .78 : 1;
   let ty = baseY, tx = baseX, cy = baseY, cx = baseX;
   if (!RM) {
     stage.addEventListener('pointermove', e => { const b = stage.getBoundingClientRect(); ty = baseY + ((e.clientX - b.left) / b.width - .5) * 26; tx = baseX - ((e.clientY - b.top) / b.height - .5) * 18; });
@@ -567,7 +743,7 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
   apply();
 
   /* ---------- Language demo: the phone switches language ---------- */
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const DANDA = ['hi', 'mr', 'bn'];
   function readback(rec, d) {
     const s = d.say, u = d.units, p = [], j = ' ' + s.and + ' ';
     if (rec.child_name && rec.mother_name) p.push(s.child_mother.replace('{c}', rec.child_name).replace('{m}', rec.mother_name));
@@ -594,7 +770,8 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
     $('#rows').innerHTML = rows.map(([k, v]) => `<div class="r"><span>${esc(k)}</span><span class="v">${v}</span></div>`).join('');
     $('#p-check').textContent = ui.check; $('#yesbtn').textContent = '✓ ' + ui.yes; $('#p-again').textContent = ui.again;
     $('#p-recording').textContent = ui.recording; $('#p-listening').textContent = ui.listening; $('#p-saved').textContent = ui.saved; $('#p-today').textContent = ui.today + ': 4';
-    const hi = h1.querySelector('.hi'); hi.textContent = ui.speak + d.say.stop; hi.lang = code;
+    const hi = h1.querySelector('.hi'); hi.textContent = ui.speak.trim() + (DANDA.includes(code) ? '।' : '.'); hi.lang = code; splitWords(hi);
+    $$('.demo-link').forEach(a => a.href = '/app?demo=worker-' + code);
     $$('.lchip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.code === code)));
     if (M && !RM) M.animate('#scr-confirm', { opacity: [.3, 1] }, { duration: .4 });
   }
@@ -608,6 +785,24 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
   const APP = document.querySelector('meta[name="bd-app"]')?.content || '/app';
   $$('.app-link').forEach(a => a.href = APP);
   if (!/lab/.test(location.hash)) { labBtn.hidden = true; lab.hidden = true; }
+
+  /* ---------- Mobile menu sheet ---------- */
+  const menuBtn = $('#menuBtn'), menu = $('#menu');
+  const setMenu = open => { menu.hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); if (open) menu.querySelector('a:not([hidden])').focus(); };
+  menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+  menu.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setMenu(false); menuBtn.focus(); } });
+  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && !menuBtn.contains(e.target)) setMenu(false); });
+  if (VIDEO_URL) $$('.video-link').forEach(a => { a.href = VIDEO_URL; a.hidden = false; });
+  if (DECK_URL) $$('.deck-link').forEach(a => { a.href = DECK_URL; a.hidden = false; });
+
+  /* ---------- "When things go wrong": cards on wide screens, an accordion on phones ---------- */
+  const narrow = matchMedia('(max-width: 700px)'), cards = $$('#cards details');
+  const setCards = () => cards.forEach((d, i) => { d.open = !narrow.matches || i === 0; });
+  setCards(); narrow.addEventListener('change', setCards);
+  cards.forEach(d => d.querySelector('summary').addEventListener('click', e => { if (!narrow.matches) e.preventDefault(); }));
+  $('#showall').addEventListener('click', e => { $('#cards').classList.add('all'); e.currentTarget.setAttribute('aria-expanded', 'true'); e.currentTarget.hidden = true; });
+  $('#faqall').addEventListener('click', e => { $('#faq-list').classList.add('all'); e.currentTarget.setAttribute('aria-expanded', 'true'); e.currentTarget.hidden = true; });
 })();
 </script>
 </body>
