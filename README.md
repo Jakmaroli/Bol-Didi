@@ -140,7 +140,7 @@ phone browser                                server.py (FastAPI + SQLite)
 
 ## Built by voice
 
-The prompts, commits and this submission were dictated with Wispr Flow.
+Most of the instructions behind this project were dictated with Wispr Flow.
 
 ## License
 
