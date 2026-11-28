@@ -89,6 +89,7 @@ h1.big .en { display: block; font-size: .5em; font-weight: 700; color: var(--ink
 .btn { min-height: 52px; }
 .lchip { min-height: 48px; min-width: 48px; }
 .word.keep { white-space: nowrap; }
+h1.fallback .hi .stop { margin-left: -.1em; }
 .showall { display: none; }
 .card summary { list-style: none; cursor: default; }
 .card summary::-webkit-details-marker { display: none; }
@@ -300,9 +301,9 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
   .rec-mock span { font-size: .72rem; padding: .3rem .5rem; }
   .rec-mock b { font-size: .86rem; }
   .faq { grid-template-columns: 1fr; gap: 8px; }
-  .faq:not(.all) details:nth-child(n+4) { display: none; }
+  .faq:not(.all) details:nth-child(n+3) { display: none; }
   /* phone trims: tighter bands, smaller headings, intro paragraphs only where they carry facts */
-  section.band { padding-block: 2.4rem; }
+  section.band { padding-block: 2rem; }
   .head h2 { font-size: 1.75rem; }
   #how .head p, #inside .head p, #wrong .head p { display: none; }
   .sub { margin: 1.8rem 0 .8rem; font-size: 1.35rem; }
@@ -626,8 +627,10 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
   /* ---------- Text effect on the headline (per-word blur-in) ---------- */
   const h1 = $('#headline');
   // A sentence stop (। or .) stays glued to its word: it is never split into its own span.
-  const splitWords = line => { line.innerHTML = line.textContent.trim().split(/(\s+)/).map(w => w.trim() ? `<span class="word keep">${esc(w)}</span>` : w).join(''); };
+  const splitWords = line => { line.innerHTML = line.textContent.trim().split(/(\s+)/).map(w => w.trim() ? `<span class="word keep">${esc(w).replace(/([।.])$/, '<span class="stop">$1</span>')}</span>` : w).join(''); };
   h1.querySelectorAll('.hi, .en').forEach(splitWords);
+  // Baloo 2 keeps "।" tight to the word; the phone's own Devanagari fonts leave a gap, so close it only then
+  document.fonts.ready.then(() => { if (![...document.fonts].some(f => f.family.replace(/["']/g, '') === 'Baloo 2' && f.status === 'loaded')) h1.classList.add('fallback'); });
   if (M && !RM) M.animate(h1.querySelectorAll('.word'), { opacity: [0, 1], filter: ['blur(10px)', 'blur(0px)'], y: [14, 0] }, { duration: .6, delay: M.stagger(.07, { startDelay: .15 }) });
 
   /* ---------- 3D tilt (phone rig follows the pointer) ---------- */
