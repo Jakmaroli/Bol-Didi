@@ -398,7 +398,13 @@ async function api(url, opts = {}) {
   if (!r.ok) { const e = new Error(typeof body?.detail === 'string' ? body.detail : String(r.status)); e.status = r.status; throw e; }
   return body;
 }
-const postClip = (url, blob, extra = {}) => { const fd = new FormData(); fd.append('file', blob, 'clip.webm'); for (const k in extra) fd.append(k, extra[k]); return api(url, { method: 'POST', body: fd }); };
+const postClip = (url, blob, extra = {}) => {
+  const fd = new FormData();
+  const ext = blob.type.includes('mp4') ? 'mp4' : blob.type.includes('opus') ? 'webm' : 'ogg';
+  fd.append('file', blob, `clip.${ext}`);
+  for (const k in extra) fd.append(k, extra[k]);
+  return api(url, { method: 'POST', body: fd });
+};
 function netPill() { const on = navigator.onLine; $$('.net').forEach(p => { p.className = 'pill net' + (on ? '' : ' off'); p.textContent = on ? t('signalOk') : t('signalOff'); }); }
 addEventListener('online', () => { netPill(); drain(); }); addEventListener('offline', netPill);
 
@@ -530,7 +536,12 @@ async function startRec(field = null) {
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
   catch (e) { toast(t('micPerm')); return; }
   cue(true);
-  chunks = []; rec = new MediaRecorder(stream);
+  chunks = [];
+  let mimeType;
+  for (const mt of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']) {
+    if (MediaRecorder.isTypeSupported(mt)) { mimeType = mt; break; }
+  }
+  rec = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
   rec.ondataavailable = e => e.data.size && chunks.push(e.data); rec.onstop = onStop;
   $('rec-title').textContent = field ? t('onlyField', { f: fl(field) }) : t('listening');
   t0 = Date.now(); show('s-rec'); startMeter();
