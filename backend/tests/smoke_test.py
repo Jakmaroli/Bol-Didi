@@ -143,5 +143,57 @@ from server import normalise as _norm
 check("lowercase bcg normalises to BCG", "BCG" in (_norm({"vaccines_done": ["bcg"]}).get("vaccines_done") or []))
 check("NaN age is coerced to None", _norm({"age_months": float("nan")}).get("age_months") is None)
 
+# 9. security retest fixes: XFF last hop, digit-only names, centre_key punctuation
+rl_c = client()
+rl_statuses = [
+    rl_c.post("/api/signup",
+              headers={"X-Forwarded-For": f"10.0.0.{i}, 198.51.100.42"},
+              json={"phone": f"722222220{i}", "pin": "5678", "name": "Rate Test", "centre": "RL", "role": "worker", "lang": "hi"}).status_code
+    for i in range(8)
+]
+check("8 signups with different spoofed X-Forwarded-For values still hit 429",
+      rl_statuses[:5] == [200] * 5 and rl_statuses[5:] == [429] * 3, rl_statuses)
+
+check("name '123' is rejected -> 400",
+      client().post("/api/signup",
+                    headers={"X-Forwarded-For": "198.51.100.43"},
+                    json={"phone": "7111111113", "pin": "5678", "name": "123", "centre": "C", "role": "worker", "lang": "hi"}).status_code == 400)
+
+old_code = server.SUPERVISOR_CODE
+server.SUPERVISOR_CODE = "test-invite"
+try:
+    sup_c = client()
+    r_sup = sup_c.post("/api/signup",
+                       headers={"X-Forwarded-For": "198.51.100.44"},
+                       json={"phone": "7111111114", "pin": "5678", "name": "New Super",
+                             "centre": "Demo Centre, Mysuru", "role": "supervisor",
+                             "lang": "en", "invite_code": "test-invite"})
+    check("supervisor signup with invite code at Demo Centre, Mysuru -> 200", r_sup.status_code == 200, r_sup.status_code)
+    sup_workers = [w["name"] for w in sup_c.get("/api/team").json()["workers"]]
+    check("supervisor at Demo Centre, Mysuru sees demo workers in /api/team",
+          "Radha Devi" in sup_workers and "Lakshmi" in sup_workers, sup_workers)
+finally:
+    server.SUPERVISOR_CODE = old_code
+
+# 10. centre is stored exactly as typed (commas, digits kept), while matching ignores punctuation
+cc = client()
+r_cc = cc.post("/api/signup",
+               headers={"X-Forwarded-For": "198.51.100.45"},
+               json={"phone": "7211111115", "pin": "5678", "name": "Centre Test",
+                     "centre": "Ward 7, Block-B", "role": "worker", "lang": "hi"})
+check("centre is stored verbatim, comma and digits kept", r_cc.json()["user"]["centre"] == "Ward 7, Block-B", r_cc.json().get("user", {}).get("centre"))
+check("centre_key ignores case, spaces and punctuation",
+      server.centre_key("Ward 7, Block-B") == server.centre_key("  ward7  blockb "),
+      (server.centre_key("Ward 7, Block-B"), server.centre_key("  ward7  blockb ")))
+
+# 11. the audio clip is deleted from disk once the visit is confirmed
+ae = client("worker-hi")
+v_ae = ae.post("/api/visits", files=clip()).json()
+audio_before = list(server.AUDIO.glob(v_ae["id"] + "*"))
+ae.post(f"/api/visits/{v_ae['id']}/confirm", json={"record": v_ae["record"]})
+audio_after = list(server.AUDIO.glob(v_ae["id"] + "*"))
+check("the clip is on disk right after recording", len(audio_before) == 1, audio_before)
+check("the clip is gone from disk after confirm", not audio_after, audio_after)
+
 print(f"\n{'ALL PASS' if not failures else str(len(failures)) + ' FAILED'}")
 sys.exit(1 if failures else 0)

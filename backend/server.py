@@ -148,8 +148,19 @@ def clean_name(raw) -> str | None:
     if not isinstance(raw, str):
         return None
     s = re.sub(r"[^\w\s.'\-̀-ͯऀ-෿฀-໿က-႟]", "", raw, flags=re.UNICODE)
+    s = re.sub(r"\d+", "", s)
     s = " ".join(s.split())
-    return s if re.search(r'\w', s, re.UNICODE) else None
+    return s if any(ch.isalpha() for ch in s) else None
+
+
+def clean_centre(raw) -> str | None:
+    """A centre name is stored as the worker typed it (just trimmed and length-capped):
+    commas, digits and the like are kept so it reads right on the register. Matching one
+    centre to another is done on centre_key(), which ignores case, spaces and punctuation."""
+    if not isinstance(raw, str):
+        return None
+    s = " ".join(raw.split())[:80]
+    return s if any(ch.isalpha() for ch in s) else None
 
 
 def normalise(rec: dict) -> dict:
@@ -277,8 +288,8 @@ def _rl_check(key: str, limit: int, window: int):
     _rl[key] = times
 
 def _ip(request: Request) -> str:
-    xff = request.headers.get("x-forwarded-for", "")
-    return xff.split(",")[0].strip() or request.client.host or "unknown"
+    parts = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+    return parts[-1] if parts else (request.client.host if request.client else None) or "unknown"
 
 
 def mock_next(user_id, lang):
@@ -346,7 +357,52 @@ async def tts(text: str, lang: str) -> str:
 # ----------------------------------------------------------------------------
 # STORAGE
 # ----------------------------------------------------------------------------
+TURSO_URL   = os.getenv("TURSO_DATABASE_URL", "")
+TURSO_TOKEN = os.getenv("TURSO_AUTH_TOKEN", "")
+_USE_TURSO  = bool(TURSO_URL and TURSO_TOKEN)
+
+if _USE_TURSO:
+    import libsql as _libsql  # type: ignore
+
+    class _Row:
+        __slots__ = ("_t", "_d")
+        def __init__(self, row, desc):
+            self._t = row
+            self._d = {desc[i][0]: row[i] for i in range(len(desc))} if desc else {}
+        def __getitem__(self, k):
+            return self._t[k] if isinstance(k, int) else self._d[k]
+        def keys(self):  return self._d.keys()
+        def __iter__(self): return iter(self._t)
+
+    class _Cur:
+        def __init__(self, c):  self._c = c
+        @property
+        def lastrowid(self):    return self._c.lastrowid
+        def fetchone(self):
+            r = self._c.fetchone()
+            return _Row(r, self._c.description) if r is not None else None
+        def fetchall(self):
+            d = self._c.description
+            return [_Row(r, d) for r in self._c.fetchall()]
+        def __iter__(self):
+            d = self._c.description
+            for r in self._c:
+                yield _Row(r, d)
+
+    class _Con:
+        def __init__(self, c):  self._c = c
+        def execute(self, sql, params=()):
+            return _Cur(self._c.execute(sql, params))
+        def executescript(self, sql):
+            for stmt in (s.strip() for s in sql.split(";") if s.strip()):
+                self._c.execute(stmt)
+        def commit(self):   self._c.commit()
+        def close(self):    self._c.close()
+
+
 def db():
+    if _USE_TURSO:
+        return _Con(_libsql.connect(database=TURSO_URL, auth_token=TURSO_TOKEN))
     con = sqlite3.connect(DB_PATH)
     con.row_factory = sqlite3.Row
     return con
@@ -425,7 +481,8 @@ def _sha(t):
 
 
 def centre_key(c):
-    return " ".join(c.lower().split())
+    s = re.sub(r"[^\w\s\u0300-\u036f\u0900-\u0dff\u0e00-\u0eff\u1000-\u109f]|[\d_]", "", str(c or "").lower(), flags=re.UNICODE)
+    return " ".join(s.split())
 
 
 def create_user(con, name, phone, pin, role, centre, lang, demo=0):
@@ -508,7 +565,7 @@ def health():
 def signup(payload: dict, request: Request):
     _rl_check(f"signup:{_ip(request)}", 5, 3600)
     name = clean_name(str(payload.get("name", "")))
-    centre = clean_name(str(payload.get("centre", "")))
+    centre = clean_centre(str(payload.get("centre", "")))
     phone = re.sub(r"\D", "", str(payload.get("phone", "")))
     pin, role = str(payload.get("pin", "")), payload.get("role")
     lang = payload.get("lang") if payload.get("lang") in LANGS else DEFAULT_LANG
@@ -696,12 +753,16 @@ async def speak_field(vid: str, request: Request, field: str = Form(...), file: 
 async def confirm(vid: str, payload: dict, request: Request):
     """'Haan'. The body carries the record as shown on screen, after any keyboard edits."""
     user = require_user(request, "worker")
-    load_own(vid, user)
+    row = load_own(vid, user)
     rec = normalise(payload.get("record") or {})
     issues = validate(rec, user["lang"])  # missing required fields and impossible numbers both block saving
     if issues:
         raise HTTPException(422, issues[0]["say"])
-    save(vid, status="confirmed", record=json.dumps(rec, ensure_ascii=False))
+    save(vid, status="confirmed", record=json.dumps(rec, ensure_ascii=False), audio_file=None)
+    # the clip has done its job once she confirms; drop it so it never lingers on disk
+    if row["audio_file"]:
+        try: (AUDIO / row["audio_file"]).unlink(missing_ok=True)
+        except Exception: pass
     return {"ok": True, "id": vid}
 
 
