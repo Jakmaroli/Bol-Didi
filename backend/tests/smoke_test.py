@@ -14,7 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 BACKEND = ROOT / "backend"
 sys.path.insert(0, str(BACKEND))
-os.environ.pop("SARVAM_API_KEY", None)
+# force demo mode (empty, not unset, so a repo-root .env can't re-populate it via setdefault)
+os.environ["SARVAM_API_KEY"] = ""
 os.environ["SEED_DEMO"] = "1"
 
 # run against a throwaway database, never the real data/ folder

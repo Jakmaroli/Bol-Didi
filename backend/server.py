@@ -49,12 +49,14 @@ DB_PATH = DATA / "boldidi.sqlite3"
 
 
 def _load_env():
-    env = Path(__file__).parent / ".env"
-    if env.exists():
-        for line in env.read_text().splitlines():
-            if "=" in line and not line.strip().startswith("#"):
-                k, v = line.split("=", 1)
-                os.environ.setdefault(k.strip(), v.strip())
+    # .env lives at the repo root (next to .env.example), not inside backend/.
+    for env in (BASE / ".env", Path(__file__).parent / ".env"):
+        if env.exists():
+            for line in env.read_text().splitlines():
+                if "=" in line and not line.strip().startswith("#"):
+                    k, v = line.split("=", 1)
+                    os.environ.setdefault(k.strip(), v.strip())
+            return
 
 
 _load_env()
