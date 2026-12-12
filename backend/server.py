@@ -387,9 +387,7 @@ if _USE_TURSO:
             d = self._c.description
             return [_Row(r, d) for r in self._c.fetchall()]
         def __iter__(self):
-            d = self._c.description
-            for r in self._c:
-                yield _Row(r, d)
+            return iter(self.fetchall())
 
     class _Con:
         def __init__(self, c):  self._c = c
