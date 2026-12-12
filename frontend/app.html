@@ -240,6 +240,7 @@ label.f input:focus{border-color:var(--accent);outline:none}
     <button class="iconbtn" data-act="lang" data-ta="language"><span class="lname"></span></button>
     <button class="iconbtn" data-act="logout" data-ta="logout"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></svg></button></div></header>
   <div class="banner demo-banner" hidden style="font-size:14px;line-height:1.35" data-t="demoMode"></div>
+  <div class="banner" id="retry-banner" hidden style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"></div>
   <div class="who"><span><b class="uname"></b> · <span class="ucentre"></span></span><span class="pill net"></span></div>
   <div class="grow center" style="padding-top:20px;padding-bottom:20px">
     <button class="mic" id="b-mic" data-ta="speak"><svg aria-hidden="true" width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg></button>
@@ -327,6 +328,7 @@ label.f input:focus{border-color:var(--accent);outline:none}
 </div></div><!-- /device -->
 </div><!-- /shell -->
 <audio id="player"></audio>
+<div id="wake-banner" role="status" hidden style="position:fixed;left:0;right:0;top:0;z-index:60;margin:0 auto;max-width:560px;padding:10px 16px;background:var(--accent);color:var(--on-accent);text-align:center;font-size:15px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.18)"></div>
 
 <script>
 // ---------- helpers ----------
@@ -338,6 +340,11 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const show = id => { $$('.screen').forEach(s => s.classList.toggle('on', s.id === id)); $('scroller').scrollTop = 0; window.scrollTo(0, 0); };
 const busy = (on, t) => { $('busy').classList.toggle('on', on); if (t) $('busy-t').textContent = t; };
 let toastT; const toast = m => { $('toast').textContent = m; $('toast').style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => $('toast').style.display = 'none', 4000); };
+// Free hosting sleeps after ~15 min idle and takes ~a minute to wake. If the first request is slow,
+// tell her the server is waking instead of leaving a blank screen. t('waking') may not be ready yet, so fall back.
+let wakeT; const wakeMsg = () => { try { return t('waking'); } catch (e) { return 'Waking up the server, a few seconds…'; } };
+const wakeArm = () => { wakeT = setTimeout(() => { const b = $('wake-banner'); b.textContent = wakeMsg(); b.hidden = false; }, 3000); };
+const wakeDone = () => { clearTimeout(wakeT); $('wake-banner').hidden = true; };
 const ICON_SPK = '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>';
 
 // ---------- language ----------
@@ -382,7 +389,7 @@ $('side-langs').onclick = e => { const b = e.target.closest('[data-code]'); if (
 
 // ---------- network ----------
 // Errors reach the user only as translated keys; a 422 already carries a sentence in her language.
-const KNOWN = { wrongPin: 'wrongPin', locked: 'locked', phoneTaken: 'phoneTaken', badInput: 'badInput', tooLong: 'tooLong', sttFailed: 'speakAgainShort', weakPin: 'weakPin', supervisorInvite: 'supervisorInvite', badName: 'badName', rateLimited: 'slowDown' };
+const KNOWN = { wrongPin: 'wrongPin', locked: 'locked', phoneTaken: 'phoneTaken', badInput: 'badInput', tooLong: 'tooLong', sttFailed: 'speakAgainShort', weakPin: 'weakPin', supervisorInvite: 'supervisorInvite', badName: 'badName', slowDown: 'slowDown' };
 const errText = e => e.status === 422 ? e.message : t(KNOWN[e.message] || 'failed');
 async function api(url, opts = {}) {
   const r = await fetch(url, { credentials: 'same-origin', ...opts });
@@ -468,11 +475,18 @@ const drafts = { get: () => store.get(dkey(), []), set: d => store.set(dkey(), d
 let draining = false;
 async function drain() {
   if (draining || !navigator.onLine || !USER || USER.role !== 'worker') return; draining = true;
-  try { for (const item of await qAll()) {
-      const res = await postClip('/api/visits', item.blob, { recorded_at: item.at }); await qDel(item.id);
+  for (const item of await qAll()) {
+    try {
+      const res = await postClip('/api/visits', item.blob, { recorded_at: item.at });
+      await qDel(item.id);
       if (!res.unclear) { const d = drafts.get(); d.push({ ...res, audio_b64: '' }); drafts.set(d); }
       toast(res.unclear ? t('oneUnclear') : t('oneReady'));
-  } } catch (e) {}
+    } catch (e) {
+      if (e.message === 'login') break;                                  // session gone: stop, keep the rest
+      if (e.status && e.status < 500) { await qDel(item.id); continue; } // clip the server will never accept: drop it, go on
+      break;                                                             // server down or offline again: keep it, try later
+    }
+  }
   draining = false; refreshCounts(); if ($('s-visits').classList.contains('on')) renderVisits();
 }
 
@@ -538,11 +552,37 @@ async function onStop() {
     busy(false); return;
   }
   if (!navigator.onLine) return queueIt(blob);
-  busy(true, t('writing'));
-  try { const res = await postClip('/api/visits', blob, { recorded_at: Date.now() / 1000 }); busy(false);
-    if (res.unclear) { speak(res); toast(res.say); show('s-home'); } else openConfirm(res);
-  } catch (e) { busy(false); if (e.message === 'login') return; if (e.status && e.status < 500) { toast(errText(e)); show('s-home'); } else queueIt(blob); }
+
+
+  sendClip(blob, Date.now() / 1000);
 }
+// Decide what a failed upload means, instead of treating every failure as "no signal":
+//  - offline, or the request never reached the server -> queue it to send later (true offline)
+//  - the server answered with a 5xx -> keep the recording and offer "try again" (don't pretend it's queued)
+//  - a 4xx -> her input or the clip itself; show why, in her language
+let pendingRetry = null;
+async function sendClip(blob, at) {
+  busy(true, t('writing'));
+  try {
+    const res = await postClip('/api/visits', blob, { recorded_at: at });
+    busy(false); hideRetry();
+    if (res.unclear) { speak(res); toast(res.say); show('s-home'); } else openConfirm(res);
+  } catch (e) {
+    busy(false);
+    if (e.message === 'login') return;
+    if (!navigator.onLine || !e.status) return queueIt(blob);
+    if (e.status >= 500) { pendingRetry = { blob, at }; showRetry(errText(e)); show('s-home'); return; }
+    toast(errText(e)); show('s-home');
+  }
+}
+function showRetry(msg) {
+  const b = $('retry-banner'); b.innerHTML = '';
+  const line = document.createElement('b'); line.textContent = msg; b.appendChild(line);
+  const btn = document.createElement('button'); btn.className = 'btn amber'; btn.textContent = t('retry');
+  btn.onclick = () => { const p = pendingRetry; pendingRetry = null; hideRetry(); if (p) sendClip(p.blob, p.at); };
+  b.appendChild(btn); b.hidden = false;
+}
+function hideRetry() { const b = $('retry-banner'); b.hidden = true; b.innerHTML = ''; }
 async function queueIt(blob) { await qAdd(blob); toast(t('willSend')); refreshCounts(); await renderVisits(); show('s-visits'); }
 
 // ---------- read-back + confirm ----------
@@ -719,9 +759,11 @@ $('b-mic').onclick = () => startRec(); $('b-next').onclick = () => show('s-home'
 $('b-stop').onclick = stopRec; $('b-cancel').onclick = () => { cancelled = true; stopRec(); };
 $('b-visits').onclick = async () => { show('s-visits'); await renderVisits(); };
 (async function boot() {
+  wakeArm();   // if the server is asleep, the fetches below hang; show "waking up…" after 3s
   try { I18N = await (await fetch('/i18n.json')).json(); store.set('bd-i18n', I18N); } catch (e) {}
-  if (!I18N) { document.body.textContent = 'Please connect to the internet once to load Bol Didi.'; return; }
+  if (!I18N) { wakeDone(); document.body.textContent = 'Please connect to the internet once to load Bol Didi.'; return; }
   try { HEALTH = await (await fetch('/api/health')).json(); } catch (e) {}
+  wakeDone();
   $('demo-box').hidden = !HEALTH.demo_login; $$('.demo-banner').forEach(b => b.hidden = !HEALTH.mock);
   // One tap from the landing page: /app?demo=worker-kn signs in to the demo worker in that language.
   const q = new URLSearchParams(location.search).get('demo'), m = q && q.match(/^(worker|supervisor)(?:-([a-z]{2}))?$/);

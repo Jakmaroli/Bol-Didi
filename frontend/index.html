@@ -335,6 +335,7 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
 
 </head>
 <body>
+<div id="wake-banner" role="status" hidden style="position:fixed;left:0;right:0;top:0;z-index:9999;margin:0 auto;max-width:560px;padding:10px 16px;background:#0a7d62;color:#fff;text-align:center;font-size:15px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.18)">Waking up the server, a few seconds…</div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <filter id="liquid" x="0" y="0" width="100%" height="100%">
     <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="7" result="n"></feTurbulence>
@@ -782,8 +783,14 @@ footer { padding-block: 2rem 3rem; color: var(--muted); font-size: .95rem; }
     $$('.lchip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.code === code)));
     if (M && !RM) M.animate('#scr-confirm', { opacity: [.3, 1] }, { duration: .4 });
   }
+  /* ---------- Wake the sleeping free host the moment the page opens ---------- */
+  const wakeBanner = $('#wake-banner');
+  const wakeT = setTimeout(() => { wakeBanner.hidden = false; }, 3000);
+  fetch('/api/health').catch(() => {}).finally(() => { clearTimeout(wakeT); wakeBanner.hidden = true; });
+
   fetch('i18n.json').then(r => r.json()).then(data => {
     I18N = data;
+    if (data.hi && data.hi.ui && data.hi.ui.waking) wakeBanner.textContent = data.hi.ui.waking;
     $('#langrow').insertAdjacentHTML('beforeend', data.langs.map(l => `<button class="lchip glass" type="button" data-code="${l.code}" aria-pressed="${l.code === 'hi'}">${esc(l.name)}</button>`).join(''));
     $$('.lchip').forEach(c => c.addEventListener('click', () => setDemoLang(c.dataset.code)));
   }).catch(() => {});
