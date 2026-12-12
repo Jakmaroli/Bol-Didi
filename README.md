@@ -1,9 +1,20 @@
 # Bol Didi (बोल दीदी)
 
 [![CI](https://github.com/Jakmaroli/Bol-Didi/actions/workflows/ci.yml/badge.svg)](https://github.com/Jakmaroli/Bol-Didi/actions/workflows/ci.yml)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
 **Speak the visit, skip the typing.** A voice-first record keeper for India's anganwadi workers,
 in seven Indian languages.
+
+**[▶ Live demo](https://bol-didi.onrender.com/app)** &nbsp;·&nbsp; it's on a free host, so the first
+open after a quiet spell takes a few seconds to wake. &nbsp;·&nbsp; _Demo video: add link here._
+
+<p>
+  <img src="frontend/shots/confirm.png" alt="Read-back and confirm screen" width="32%">
+  <img src="frontend/shots/missing.png" alt="A missing field asks to be re-spoken" width="32%">
+  <img src="frontend/shots/supervisor.png" alt="Supervisor centre view" width="32%">
+</p>
 
 Theme: **Healthcare access**. Built for *India Runs on Voice* (Scaler x Wispr Flow), Round 2.
 
@@ -27,6 +38,18 @@ One core flow, end to end, by voice, in the worker's own language:
 5. **Confirm.** She taps **yes** to save, or **say again**.
 6. **Register.** Visits export as CSV and print as the monthly register supervisors already audit.
 
+```mermaid
+flowchart LR
+    A["Phone<br/>(installable PWA)"] -->|"POST /api/visits<br/>(audio)"| B["FastAPI"]
+    B --> C["Sarvam Saaras v4<br/>speech-to-text (codemix)"]
+    C --> D["LLM extraction<br/>JSON mode, temp 0"]
+    D --> E["Checks<br/>required + sane ranges"]
+    E --> F["Sarvam Bulbul<br/>spoken read-back"]
+    F --> A
+    A -->|"POST .../confirm<br/>(yes)"| G["Database<br/>SQLite / Turso"]
+    G --> H["CSV + monthly register"]
+```
+
 ### Around the core flow
 
 | Feature | How it works |
@@ -37,7 +60,9 @@ One core flow, end to end, by voice, in the worker's own language:
 | **Recording** | A live level meter shows the phone hearing her; if the input stays silent for 3 s she is told, in her language, to speak closer. A soft tone and a short vibration mark start and stop. |
 | **Choosing a language by ear** | Each language button has a speaker that says that language's "speak" word, for a worker who can't read the script. |
 | **Correcting a saved visit** | Tap it in the list, tap **edit**, fix a row; the same checks apply as on the first save. |
-| **Works offline** | An installable web app: the page, words and styles are cached, so `/app` opens with no signal. Recordings wait on the phone and send when signal returns. |
+| **Works offline** | An installable web app: the page, words and styles are cached, so `/app` opens with no signal. Recordings wait on the phone and send when signal returns. A failed upload is told apart from no signal: a server error keeps the clip and offers **try again**, rather than pretending it was queued. |
+| **Data that lasts** | Visits go to a local SQLite file for development and CI, or to [Turso](https://turso.tech) (hosted libSQL) in production, chosen by env vars — so a free host wiping its disk on restart doesn't lose saved visits. Once a visit is confirmed, its audio clip is deleted from disk. |
+| **Wakes the host** | Free hosts sleep when idle. The page pings `/api/health` on load and, if a request is slow, shows a small "Waking up the server…" banner in her language instead of a blank screen. |
 | **Larger text** | An **A+** button scales the app to 115%, remembered on the phone. |
 | **Landing page** | `/` shows a tilting phone that plays a visit in any of the 7 languages, real screenshots of the app, and **Try the demo**, which opens the app signed in as the demo worker in the chosen language. On a laptop, `/app` sits in a phone frame with a guide panel beside it. |
 
@@ -57,8 +82,8 @@ One core flow, end to end, by voice, in the worker's own language:
 ```bash
 git clone https://github.com/Jakmaroli/Bol-Didi.git
 cd Bol-Didi
-pip install -r requirements.txt
-uvicorn server:app --port 8000
+pip install -r backend/requirements.txt
+uvicorn backend.server:app --port 8000
 ```
 
 Open http://localhost:8000 for the landing page, or http://localhost:8000/app for the app.
@@ -83,14 +108,15 @@ All three are in "Demo Centre, Mysuru". Sign up with any other number to create 
 
 ```bash
 cp .env.example .env      # put your Sarvam key in SARVAM_API_KEY
-uvicorn server:app --port 8000
+uvicorn backend.server:app --port 8000
 ```
 
 `GET /api/health` shows `"mock": false` when the key is loaded. One Sarvam key runs speech-to-text,
 extraction and text-to-speech. Extraction can point at any OpenAI-compatible model through `.env`.
 
-**Tests:** `python tests/smoke_test.py` runs 40 checks in demo mode with no key and no browser: pages and offline files served,
-the same text keys in all 7 languages, the demo cycle, editing, who can see what, PIN lockout and demo-language isolation.
+**Tests:** `python backend/tests/smoke_test.py` runs 44 checks in demo mode with no key and no browser: pages and offline files served,
+the same text keys in all 7 languages, the demo cycle, editing, who can see what, PIN lockout, demo-language isolation, rate-limit
+spoofing, input validation, centre matching, and audio cleanup on confirm.
 GitHub Actions runs it on every push; once the repo is connected to Render, each push to `main` also redeploys the live link.
 
 **On a phone** the page must be HTTPS, or the browser blocks the microphone. Deploy it (below), or
@@ -98,18 +124,40 @@ tunnel it: `npx localtunnel --port 8000`.
 
 ## Deploy (live link)
 
-On Render: **New → Blueprint → this repo** (`render.yaml` is included). Leave `SARVAM_API_KEY`
-unset for a public demo that can't spend credit. A `Dockerfile` is also included. Set `SEED_DEMO=0`
-for any real deployment, which removes the demo accounts and one-tap demo login.
+**Render (API + app).** **New → Blueprint → this repo** (`render.yaml` is included); a `Dockerfile`
+is also included. Leave `SARVAM_API_KEY` unset for a public demo that can't spend credit, or set it
+for real speech. Set `SEED_DEMO=0` for any real deployment, which removes the demo accounts and
+one-tap demo login. Check `GET /api/health` on the live link: `"mock": false` means the key is set.
+
+**Turso (data that survives a free restart).** Render's free disk is wiped on every sleep, restart
+and redeploy, which would erase a local SQLite file. Create a database on [Turso](https://turso.tech)
+(free, no card) and set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in Render's Environment tab (both
+are `sync: false` in `render.yaml`, so they're never committed). With them set, visits are written to
+Turso; with them unset, the app falls back to the local SQLite file, so local runs and CI need no account.
+
+**Keep it awake.** A free service sleeps after ~15 min idle and takes ~a minute to wake. A free job on
+[cron-job.org](https://cron-job.org) that opens `/api/health` every ~10 minutes keeps it responsive
+(Render's 750 free hours/month cover one always-on service).
+
+**Vercel (optional, instant first paint).** Serve the `frontend/` folder as static files on Vercel and
+rewrite `/api/*` and the server-rendered routes to the Render URL, so the first screen appears instantly
+even while Render wakes, and the login cookie keeps working on the same origin.
 
 ## How it is built
 
 ```
-/      landing page (static/index.html)    3D phone demo in 7 languages, links to /app
-/app   the app (static/app.html)           language → login → record → confirm → visits / supervisor view
-       static/i18n.json                    every word in 7 languages, shared by server, app and landing
+backend/
+  server.py                 FastAPI app: auth, visits, supervisor view, pages, Sarvam calls, checks
+  requirements.txt
+  tests/smoke_test.py       44 checks, no key and no browser
+frontend/
+  index.html                landing page: 3D phone demo in 7 languages, links to /app
+  app.html                  the app: language → login → record → confirm → visits / supervisor view
+  i18n.json                 every word in 7 languages, shared by server, app and landing
+  sw.js, manifest, icons    PWA shell for offline use
+render.yaml, Dockerfile     deploy config
 
-phone browser                                server.py (FastAPI + SQLite)
+phone browser                                backend/server.py (FastAPI + SQLite/Turso)
   record (MediaRecorder) ──POST /api/visits──▶ Sarvam Saaras v4  → transcript (worker's language)
   offline queue (IndexedDB)                    LLM (JSON mode)   → 8-field record → required + range checks
   confirm screen ◀── record + read-back ─────── Sarvam Bulbul v3  → read-back audio in her language
@@ -117,10 +165,10 @@ phone browser                                server.py (FastAPI + SQLite)
   login ──POST /api/login (phone + PIN)──────▶ users, sessions; /api/team for supervisors
 ```
 
-- `server.py`, block **DOMAIN**: fields, vaccine list, keyterms, extraction prompt, checks and the
+- `backend/server.py`, block **DOMAIN**: fields, vaccine list, keyterms, extraction prompt, checks and the
   read-back builder. This block is the only anganwadi-specific backend code.
-- `server.py`, block **ENGINE**: `stt()`, `extract()`, `tts()`, reusable for any voice form.
-- `static/i18n.json`: add a language by adding one block. Sarvam's speech-to-text covers 22 Indian
+- `backend/server.py`, block **ENGINE**: `stt()`, `extract()`, `tts()`, reusable for any voice form.
+- `frontend/i18n.json`: add a language by adding one block. Sarvam's speech-to-text covers 22 Indian
   languages, and its text-to-speech covers 11.
 
 ## Honest limits
