@@ -309,9 +309,10 @@ async def stt(audio: bytes, filename: str, content_type: str, lang: str) -> str:
             "mode": "transcribe" if lang == "en" else STT_MODE}
     if STT_MODEL.endswith("v4"):
         data["keyterms"] = json.dumps(KEYTERMS[:50], ensure_ascii=False)
+    send_type = content_type.split(";")[0].strip() if content_type else "audio/webm"
     async with httpx.AsyncClient(timeout=60) as c:
         r = await c.post(STT_URL, headers={"api-subscription-key": SARVAM_KEY},
-                         data=data, files={"file": (filename, audio, content_type)})
+                         data=data, files={"file": (filename, audio, send_type)})
     if r.status_code != 200:
         print(f"Speech-to-text failed: {r.status_code} {r.text[:300]}", flush=True)
         raise HTTPException(502, "sttFailed")
