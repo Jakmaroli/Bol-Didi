@@ -20,6 +20,8 @@ os.environ["SEED_DEMO"] = "1"
 # run against a throwaway database, never the real data/ folder (set before import: server creates it on import)
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
 from backend import server  # noqa: E402
+from backend.app.core import config  # noqa: E402
+from backend.app.routers import auth as auth_router  # noqa: E402
 from backend.app.services import domain  # noqa: E402
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -133,7 +135,7 @@ check("recorded_at far in past is clamped to now",
       r_clamped.get("id") and abs(now_approx - old_ts) > 30 * 86400)
 # normalise: lowercase BCG alias
 import json as _json
-from backend.server import normalise as _norm
+from backend.app.services.domain import normalise as _norm
 check("lowercase bcg normalises to BCG", "BCG" in (_norm({"vaccines_done": ["bcg"]}).get("vaccines_done") or []))
 check("NaN age is coerced to None", _norm({"age_months": float("nan")}).get("age_months") is None)
 
@@ -153,8 +155,8 @@ check("name '123' is rejected -> 400",
                     headers={"X-Forwarded-For": "198.51.100.43"},
                     json={"phone": "7111111113", "pin": "5678", "name": "123", "centre": "C", "role": "worker", "lang": "hi"}).status_code == 400)
 
-old_code = server.SUPERVISOR_CODE
-server.SUPERVISOR_CODE = "test-invite"
+old_code = auth_router.SUPERVISOR_CODE
+auth_router.SUPERVISOR_CODE = "test-invite"
 try:
     sup_c = client()
     r_sup = sup_c.post("/api/signup",
@@ -167,7 +169,7 @@ try:
     check("supervisor at Demo Centre, Mysuru sees demo workers in /api/team",
           "Radha Devi" in sup_workers and "Lakshmi" in sup_workers, sup_workers)
 finally:
-    server.SUPERVISOR_CODE = old_code
+    auth_router.SUPERVISOR_CODE = old_code
 
 # 10. centre is stored exactly as typed (commas, digits kept), while matching ignores punctuation
 cc = client()
@@ -183,9 +185,9 @@ check("centre_key ignores case, spaces and punctuation",
 # 11. the audio clip is deleted from disk once the visit is confirmed
 ae = client("worker-hi")
 v_ae = ae.post("/api/visits", files=clip()).json()
-audio_before = list(server.AUDIO.glob(v_ae["id"] + "*"))
+audio_before = list(config.AUDIO.glob(v_ae["id"] + "*"))
 ae.post(f"/api/visits/{v_ae['id']}/confirm", json={"record": v_ae["record"]})
-audio_after = list(server.AUDIO.glob(v_ae["id"] + "*"))
+audio_after = list(config.AUDIO.glob(v_ae["id"] + "*"))
 check("the clip is on disk right after recording", len(audio_before) == 1, audio_before)
 check("the clip is gone from disk after confirm", not audio_after, audio_after)
 

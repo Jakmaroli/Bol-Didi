@@ -1,28 +1,37 @@
-"""Main FastAPI application.
+"""Bol Didi backend.
 
-This creates the FastAPI app. During refactoring, pieces are gradually extracted
-to their own layers (services, repositories, routers, etc).
+Pipeline:  audio -> speech-to-text -> field extraction -> validation
+           -> read-back sentence in the worker's language -> text-to-speech -> confirm -> database
 
-The original monolithic server.py is kept for backward compatibility with:
-  uvicorn backend.server:app
+Run:   uvicorn backend.app.main:app --reload --port 8000   (from the repo root)
+Demo:  with no SARVAM_API_KEY set, every outside call is faked so the whole flow can be
+       clicked through without spending credit. Demo accounts let anyone log in with one tap.
 
-This module supports the new command:
-  uvicorn backend.app.main:app
+Layout of backend/app/
+  core/          config (environment settings), security (PIN, sessions, lockout), rate_limit
+  db/            connection (SQLite or Turso) and numbered SQL migrations
+  repositories/  all SQL: users, sessions, visits
+  schemas/       request bodies
+  services/      domain (fields, vaccines, checks, read-back), sarvam (stt, extract, tts)
+  routers/       auth, visits, supervisor, pages
+All words the user sees or hears live in frontend/i18n.json (7 languages), shared with the frontend.
 """
+from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.staticfiles import StaticFiles
 
-# For now, import and re-export from the monolithic server.py
-# This will be refactored into proper layers during development
-import sys
-from pathlib import Path
+from .core.config import STATIC
+from .core.security import seed_demo
+from .db.migrate import init_db
+from .routers import auth, pages, supervisor, visits
+from .schemas.errors import validation_error
 
-# Import from parent package (backend/)
-parent = Path(__file__).parent.parent
-sys.path.insert(0, str(parent))
-
-from server import app, init_db, seed_demo
-
-# Initialize on import
+app = FastAPI(title="Bol Didi")
+app.add_exception_handler(RequestValidationError, validation_error)
 init_db()
 seed_demo()
 
-__all__ = ["app"]
+for r in (pages, auth, visits, supervisor):
+    app.include_router(r.router)
+
+app.mount("/", StaticFiles(directory=STATIC, html=True), name="static")  # last, so the API routes win
