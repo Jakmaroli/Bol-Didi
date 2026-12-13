@@ -41,8 +41,8 @@ from backend.app.services.domain import (
     FIELDS, VACCINES, _mock_by_visit, clean_centre, clean_name,
     label, mock_next, normalise, readback, samples_for, validate,
 )
-from backend.app.db.client import db
 from backend.app.db.migrate import init_db
+from backend.app.repositories import sessions, users, visits
 from backend.app.services.sarvam import extract, stt, tts
 
 
@@ -69,23 +69,10 @@ def _ip(request: Request) -> str:
 # STORAGE
 # ----------------------------------------------------------------------------
 
-def save(vid, **cols):
-    con = db()
-    if con.execute("SELECT 1 FROM visits WHERE id=?", (vid,)).fetchone():
-        sets = ", ".join(f"{k}=?" for k in cols)
-        con.execute(f"UPDATE visits SET {sets} WHERE id=?", (*cols.values(), vid))
-    else:
-        cols = {"id": vid, "created": time.time(), **cols}
-        con.execute(f"INSERT INTO visits ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
-                    tuple(cols.values()))
-    con.commit()
-    con.close()
 
 
 def load_own(vid, user):
-    con = db()
-    row = con.execute("SELECT * FROM visits WHERE id=? AND user_id=?", (vid, user["id"])).fetchone()
-    con.close()
+    row = visits.get_own(vid, user["id"])
     if not row:
         raise HTTPException(404, "notFound")
     return row
@@ -122,23 +109,17 @@ def centre_key(c):
     return " ".join(s.split())
 
 
-def create_user(con, name, phone, pin, role, centre, lang, demo=0):
+def create_user(name, phone, pin, role, centre, lang, demo=0):
     h, salt = hash_pin(pin)
-    cur = con.execute(
-        "INSERT INTO users (name, phone, pin_hash, salt, role, centre, centre_key, lang, demo, created) "
-        "VALUES (?,?,?,?,?,?,?,?,?,?)", (name, phone, h, salt, role, centre, centre_key(centre), lang, demo, time.time()))
-    return cur.lastrowid
+    return users.insert(name, phone, h, salt, role, centre, centre_key(centre), lang, demo, time.time())
 
 
 def seed_demo():
     if not SEED_DEMO:
         return
-    con = db()
     for name, phone, role, lang in DEMO_USERS.values():
-        if not con.execute("SELECT 1 FROM users WHERE phone=?", (phone,)).fetchone():
-            create_user(con, name, phone, DEMO_PIN, role, DEMO_CENTRE, lang, demo=1)
-    con.commit()
-    con.close()
+        if not users.exists(phone):
+            create_user(name, phone, DEMO_PIN, role, DEMO_CENTRE, lang, demo=1)
 
 
 def public(u):
@@ -150,10 +131,7 @@ def current_user(request: Request):
     tok = request.cookies.get(COOKIE)
     if not tok:
         return None
-    con = db()
-    row = con.execute("SELECT u.*, s.lang AS session_lang, s.token AS session FROM sessions s JOIN users u ON u.id=s.user_id "
-                      "WHERE s.token=? AND s.expires>?", (_sha(tok), time.time())).fetchone()
-    con.close()
+    row = sessions.user_for_token(_sha(tok), time.time())
     if not row:
         return None
     u = dict(row)
@@ -173,11 +151,7 @@ def require_user(request: Request, role: str = None):
 
 def start_session(request: Request, user_row) -> JSONResponse:
     tok = secrets.token_urlsafe(32)
-    con = db()
-    con.execute("DELETE FROM sessions WHERE expires<?", (time.time(),))
-    con.execute("INSERT INTO sessions (token, user_id, expires) VALUES (?,?,?)", (_sha(tok), user_row["id"], time.time() + SESSION_DAYS * 86400))
-    con.commit()
-    con.close()
+    sessions.create(_sha(tok), user_row["id"], time.time() + SESSION_DAYS * 86400, time.time())
     resp = JSONResponse({"user": public(user_row)})
     https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
     resp.set_cookie(COOKIE, tok, max_age=SESSION_DAYS * 86400, httponly=True, samesite="lax", secure=https)
@@ -218,15 +192,12 @@ def signup(payload: dict, request: Request):
     if role == "supervisor":
         if not SUPERVISOR_CODE or invite != SUPERVISOR_CODE:
             raise HTTPException(403, "supervisorInvite")
-    con = db()
     try:
-        uid = create_user(con, name, phone, pin, role, centre, lang)
-        con.commit()
+        create_user(name, phone, pin, role, centre, lang)
     except sqlite3.IntegrityError:
         raise HTTPException(409, "phoneTaken")
     finally:
-        user = con.execute("SELECT * FROM users WHERE phone=?", (phone,)).fetchone()
-        con.close()
+        user = users.by_phone(phone)
     return start_session(request, user)
 
 
@@ -236,10 +207,8 @@ def login(payload: dict, request: Request):
     phone = re.sub(r"\D", "", str(payload.get("phone", "")))
     pin = str(payload.get("pin", ""))
     now = time.time()
-    con = db()
-    u = con.execute("SELECT * FROM users WHERE phone=?", (phone,)).fetchone()
+    u = users.by_phone(phone)
     if u and not u["demo"] and u["locked_until"] > now:
-        con.close()
         raise HTTPException(429, "locked")
     ok = bool(u) and hmac.compare_digest(hash_pin(pin, u["salt"])[0], u["pin_hash"])
     if not u:
@@ -248,13 +217,9 @@ def login(payload: dict, request: Request):
         if u and not u["demo"]:
             failed = u["failed"] + 1
             lock = now + LOCK_SECONDS if failed >= LOCK_AFTER else 0
-            con.execute("UPDATE users SET failed=?, locked_until=? WHERE id=?", (0 if lock else failed, lock, u["id"]))
-            con.commit()
-        con.close()
+            users.set_failed(u["id"], 0 if lock else failed, lock)
         raise HTTPException(401, "wrongPin")
-    con.execute("UPDATE users SET failed=0, locked_until=0 WHERE id=?", (u["id"],))
-    con.commit()
-    con.close()
+    users.set_failed(u["id"], 0, 0)
     return start_session(request, u)
 
 
@@ -263,9 +228,7 @@ def demo_login(payload: dict, request: Request):
     who = DEMO_USERS.get(payload.get("who"))
     if not SEED_DEMO or not who:
         raise HTTPException(404, "notFound")
-    con = db()
-    u = con.execute("SELECT * FROM users WHERE phone=?", (who[1],)).fetchone()
-    con.close()
+    u = users.by_phone(who[1])
     return start_session(request, u)
 
 
@@ -273,10 +236,7 @@ def demo_login(payload: dict, request: Request):
 def logout(request: Request):
     tok = request.cookies.get(COOKIE)
     if tok:
-        con = db()
-        con.execute("DELETE FROM sessions WHERE token=?", (_sha(tok),))
-        con.commit()
-        con.close()
+        sessions.delete(_sha(tok))
     resp = JSONResponse({"ok": True})
     resp.delete_cookie(COOKIE)
     return resp
@@ -296,13 +256,10 @@ def update_me(payload: dict, request: Request):
     lang = payload.get("lang")
     if lang not in LANGS:
         raise HTTPException(400, "badInput")
-    con = db()
     if u["demo"]:  # shared demo accounts: keep the choice on this session only, never on the shared account
-        con.execute("UPDATE sessions SET lang=? WHERE token=?", (lang, u["session"]))
+        sessions.set_lang(u["session"], lang)
     else:
-        con.execute("UPDATE users SET lang=? WHERE id=?", (lang, u["id"]))
-    con.commit()
-    con.close()
+        users.set_lang(u["id"], lang)
     return {"user": public({**u, "lang": lang})}
 
 
@@ -354,7 +311,7 @@ async def create_visit(request: Request, file: UploadFile = File(...), recorded_
     now = time.time()
     if recorded_at and not (now - 30 * 86400 <= recorded_at <= now + 600):
         recorded_at = now
-    save(vid, user_id=user["id"], recorded_at=recorded_at or now, status="draft",
+    visits.save(vid, user_id=user["id"], recorded_at=recorded_at or now, status="draft",
          transcript=transcript, record=json.dumps(rec, ensure_ascii=False),
          audio_file=f"{vid}{ext}", session_token=user.get("session"))
     return await respond(vid, transcript, rec, lang)
@@ -382,7 +339,7 @@ async def speak_field(vid: str, request: Request, field: str = Form(...), file: 
         rec[field] = patch[field]
     rec = normalise(rec)
     transcript = f"{row['transcript']} | {clip}"
-    save(vid, transcript=transcript, record=json.dumps(rec, ensure_ascii=False))
+    visits.save(vid, transcript=transcript, record=json.dumps(rec, ensure_ascii=False))
     return await respond(vid, transcript, rec, lang)
 
 
@@ -395,7 +352,7 @@ async def confirm(vid: str, payload: dict, request: Request):
     issues = validate(rec, user["lang"])  # missing required fields and impossible numbers both block saving
     if issues:
         raise HTTPException(422, issues[0]["say"])
-    save(vid, status="confirmed", record=json.dumps(rec, ensure_ascii=False), audio_file=None)
+    visits.save(vid, status="confirmed", record=json.dumps(rec, ensure_ascii=False), audio_file=None)
     # the clip has done its job once she confirms; drop it so it never lingers on disk
     if row["audio_file"]:
         try: (AUDIO / row["audio_file"]).unlink(missing_ok=True)
@@ -414,46 +371,20 @@ async def update_visit(vid: str, payload: dict, request: Request):
     issues = validate(rec, user["lang"])
     if issues:
         raise HTTPException(422, issues[0]["say"])
-    save(vid, record=json.dumps(rec, ensure_ascii=False))
+    visits.save(vid, record=json.dumps(rec, ensure_ascii=False))
     return {"ok": True, "id": vid, "record": rec}
 
 
 @app.delete("/api/visits/{vid}")
 def discard(vid: str, request: Request):
     user = require_user(request)
-    con = db()
-    row = con.execute("SELECT audio_file FROM visits WHERE id=? AND user_id=? AND status='draft'",
-                      (vid, user["id"])).fetchone()
-    con.execute("DELETE FROM visits WHERE id=? AND user_id=? AND status='draft'", (vid, user["id"]))
-    con.commit()
-    con.close()
+    row = visits.delete_draft(vid, user["id"])
     if row and row["audio_file"]:
         try: (AUDIO / row["audio_file"]).unlink(missing_ok=True)
         except Exception: pass
     return {"ok": True}
 
 
-def confirmed_rows(user, since=0):
-    """A worker sees her own visits; a supervisor sees every worker in her centre."""
-    con = db()
-    if user["role"] == "supervisor":
-        rows = con.execute(
-            "SELECT v.*, u.name AS worker_name, u.id AS worker_id FROM visits v JOIN users u ON u.id=v.user_id "
-            "WHERE v.status='confirmed' AND u.centre_key=? AND v.recorded_at>=? ORDER BY v.recorded_at DESC",
-            (user["centre_key"], since)).fetchall()
-    elif user.get("demo") and user.get("session"):
-        rows = con.execute(
-            "SELECT v.*, ? AS worker_name, v.user_id AS worker_id FROM visits v WHERE v.status='confirmed' AND v.user_id=? "
-            "AND v.session_token=? AND v.recorded_at>=? ORDER BY v.recorded_at DESC",
-            (user["name"], user["id"], user["session"], since)).fetchall()
-    else:
-        rows = con.execute(
-            "SELECT v.*, ? AS worker_name, v.user_id AS worker_id FROM visits v WHERE v.status='confirmed' AND v.user_id=? "
-            "AND v.recorded_at>=? ORDER BY v.recorded_at DESC", (user["name"], user["id"], since)).fetchall()
-    con.close()
-    return [{"id": r["id"], "recorded_at": r["recorded_at"], "worker": r["worker_name"], "worker_id": r["worker_id"],
-             **json.loads(r["record"])}
-            for r in rows]
 
 
 def month_start():
@@ -463,25 +394,15 @@ def month_start():
 
 @app.get("/api/visits")
 def list_visits(request: Request):
-    return confirmed_rows(require_user(request))
+    return visits.confirmed_rows(require_user(request))
 
 
 @app.get("/api/team")
 def team(request: Request):
     """Supervisor view: each worker in her centre, visits this month and the last visit."""
     user = require_user(request, "supervisor")
-    con = db()
-    rows = con.execute(
-        "SELECT u.id, u.name, u.lang, "
-        "(SELECT COUNT(*) FROM visits v WHERE v.user_id=u.id AND v.status='confirmed' AND v.recorded_at>=?) AS month, "
-        "(SELECT MAX(recorded_at) FROM visits v WHERE v.user_id=u.id AND v.status='confirmed') AS last "
-        "FROM users u WHERE u.role='worker' AND u.centre_key=? ORDER BY month DESC, u.name",
-        (month_start(), user["centre_key"])).fetchall()
-    week = con.execute(
-        "SELECT COUNT(DISTINCT v.user_id) FROM visits v JOIN users u ON u.id=v.user_id "
-        "WHERE v.status='confirmed' AND u.centre_key=? AND v.recorded_at>=?",
-        (user["centre_key"], time.time() - 7 * 86400)).fetchone()[0]
-    con.close()
+    rows = users.team(user["centre_key"], month_start())
+    week = visits.active_workers(user["centre_key"], time.time() - 7 * 86400)
     workers = [dict(r) for r in rows]
     due = vaccines_due(user)
     return {"centre": user["centre"], "workers": workers, "due": due,
@@ -497,7 +418,7 @@ def child_key(r):
 def vaccines_due(user):
     """Children in the centre whose LATEST saved visit still lists vaccines_pending, grouped by vaccine."""
     latest = {}
-    for r in sorted(confirmed_rows(user), key=lambda r: r["recorded_at"]):  # oldest first, newest wins
+    for r in sorted(visits.confirmed_rows(user), key=lambda r: r["recorded_at"]):  # oldest first, newest wins
         if r.get("child_name"):
             latest[child_key(r)] = r
     groups = {}
@@ -517,7 +438,7 @@ def export_csv(request: Request):
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["date", "worker", *FIELDS])
-    for r in confirmed_rows(user):
+    for r in visits.confirmed_rows(user):
         w.writerow([time.strftime("%Y-%m-%d", time.localtime(r["recorded_at"])), r["worker"],
                     *[", ".join(r[f]) if isinstance(r[f], list) else ("" if r[f] is None else r[f]) for f in FIELDS]])
     return Response("﻿" + buf.getvalue(), media_type="text/csv",
@@ -536,7 +457,7 @@ def register(request: Request):
     lang = user["lang"]
     t, f, e = L(lang)["register"], L(lang)["fields"], html.escape
     sup = user["role"] == "supervisor"
-    rows = confirmed_rows(user, since=month_start())
+    rows = visits.confirmed_rows(user, since=month_start())
     cell = lambda v: "" if v is None else e(", ".join(v) if isinstance(v, list) else str(v))
     head = [t["date"]] + ([t["worker"]] if sup else []) + [f[k] for k in FIELDS]
     body = "".join(
