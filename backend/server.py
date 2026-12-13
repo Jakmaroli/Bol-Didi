@@ -35,12 +35,14 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.core.config import (
-    AUDIO, DB_PATH, DEFAULT_LANG, L, LANGS, LLM_MODEL, MOCK, SEED_DEMO, STATIC, STT_MODEL, SUPERVISOR_CODE, TURSO_TOKEN, TURSO_URL, _USE_TURSO,
+    AUDIO, DEFAULT_LANG, L, LANGS, LLM_MODEL, MOCK, SEED_DEMO, STATIC, STT_MODEL, SUPERVISOR_CODE,
 )
 from backend.app.services.domain import (
     FIELDS, VACCINES, _mock_by_visit, clean_centre, clean_name,
     label, mock_next, normalise, readback, samples_for, validate,
 )
+from backend.app.db.client import db
+from backend.app.db.migrate import init_db
 from backend.app.services.sarvam import extract, stt, tts
 
 
@@ -66,75 +68,6 @@ def _ip(request: Request) -> str:
 # ----------------------------------------------------------------------------
 # STORAGE
 # ----------------------------------------------------------------------------
-
-if _USE_TURSO:
-    import libsql as _libsql  # type: ignore
-
-    class _Row:
-        __slots__ = ("_t", "_d")
-        def __init__(self, row, desc):
-            self._t = row
-            self._d = {desc[i][0]: row[i] for i in range(len(desc))} if desc else {}
-        def __getitem__(self, k):
-            return self._t[k] if isinstance(k, int) else self._d[k]
-        def keys(self):  return self._d.keys()
-        def __iter__(self): return iter(self._t)
-
-    class _Cur:
-        def __init__(self, c):  self._c = c
-        @property
-        def lastrowid(self):    return self._c.lastrowid
-        def fetchone(self):
-            r = self._c.fetchone()
-            return _Row(r, self._c.description) if r is not None else None
-        def fetchall(self):
-            d = self._c.description
-            return [_Row(r, d) for r in self._c.fetchall()]
-        def __iter__(self):
-            return iter(self.fetchall())
-
-    class _Con:
-        def __init__(self, c):  self._c = c
-        def execute(self, sql, params=()):
-            return _Cur(self._c.execute(sql, params))
-        def executescript(self, sql):
-            for stmt in (s.strip() for s in sql.split(";") if s.strip()):
-                self._c.execute(stmt)
-        def commit(self):   self._c.commit()
-        def close(self):    self._c.close()
-
-
-def db():
-    if _USE_TURSO:
-        return _Con(_libsql.connect(database=TURSO_URL, auth_token=TURSO_TOKEN))
-    con = sqlite3.connect(DB_PATH)
-    con.row_factory = sqlite3.Row
-    return con
-
-
-def init_db():
-    con = db()
-    con.executescript("""
-    CREATE TABLE IF NOT EXISTS users (
-        id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT UNIQUE NOT NULL,
-        pin_hash TEXT NOT NULL, salt TEXT NOT NULL, role TEXT NOT NULL, centre TEXT NOT NULL,
-        centre_key TEXT NOT NULL, lang TEXT NOT NULL, demo INTEGER DEFAULT 0, created REAL,
-        failed INTEGER DEFAULT 0, locked_until REAL DEFAULT 0);
-    CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires REAL NOT NULL);
-    CREATE TABLE IF NOT EXISTS visits (
-        id TEXT PRIMARY KEY, created REAL, recorded_at REAL, status TEXT,
-        transcript TEXT, record TEXT, audio_file TEXT, user_id INTEGER);
-    """)
-    if "lang" not in {r["name"] for r in con.execute("PRAGMA table_info(sessions)")}:  # demo language lives on the session
-        con.execute("ALTER TABLE sessions ADD COLUMN lang TEXT")
-    cols = {r["name"] for r in con.execute("PRAGMA table_info(visits)")}
-    if "user_id" not in cols:  # databases made before login existed
-        con.execute("ALTER TABLE visits ADD COLUMN user_id INTEGER")
-    if "session_token" not in cols:
-        con.execute("ALTER TABLE visits ADD COLUMN session_token TEXT")
-    con.commit()
-    con.close()
-
 
 def save(vid, **cols):
     con = db()
