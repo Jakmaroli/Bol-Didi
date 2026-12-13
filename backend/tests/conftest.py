@@ -40,12 +40,19 @@ def test_client():
     os.environ["SEED_DEMO"] = "1"
     os.environ["SUPERVISOR_CODE"] = "demo-code"
 
+    # Add backend to path
+    import sys
+    backend_path = Path(__file__).parent.parent
+    if str(backend_path) not in sys.path:
+        sys.path.insert(0, str(backend_path))
+
     # Import and create app
-    from server import app, init_db, seed_demo
+    import server
+    app = server.app
 
     # Initialize
-    init_db()
-    seed_demo()
+    server.init_db()
+    server.seed_demo()
 
     # Create test client
     client = TestClient(app)
