@@ -77,13 +77,48 @@ flowchart LR
 | No signal | Recording saved on the phone, sent automatically when signal returns, then waits for her review |
 | Any field still wrong | She taps the row and fixes it by keyboard |
 
-## Run it (no keys needed)
+## 🏗️ Tech Stack
+
+| Layer | Technology | Purpose |
+|-------|-----------|---------|
+| **Frontend** | HTML, CSS, JS | PWA, 7 languages, offline-first |
+| **State** | IndexedDB, localStorage | Audio queue, demo language, session |
+| **Backend** | FastAPI + Uvicorn | 19 REST endpoints, auth, Sarvam calls |
+| **Language** | Python 3.12+ | Type hints, concurrent, modern |
+| **Database** | SQLite locally, Turso production | visits, users, sessions, persistent |
+| **Speech-to-Text** | Sarvam saaras:v4 (codemix mode) | 7 languages + English terms |
+| **LLM Extraction** | Sarvam sarvam-105b (JSON mode) | Structured 8-field record |
+| **Text-to-Speech** | Sarvam bulbul:v3 | Read-back in worker's language |
+| **Testing** | pytest + smoke tests | 17 unit tests + 44 integration checks |
+| **CI/CD** | GitHub Actions | lint, test, deploy on push |
+| **Deployment** | Docker Compose, Render, Vercel | Backend on Render, frontend on Vercel |
+
+## 🚀 Run it (no keys needed)
+
+### Docker (Recommended)
+
+```bash
+git clone https://github.com/Jakmaroli/Bol-Didi.git
+cd Bol-Didi
+docker compose up --build
+# Open http://localhost:8000
+```
+
+### Manual Setup
 
 ```bash
 git clone https://github.com/Jakmaroli/Bol-Didi.git
 cd Bol-Didi
 pip install -r backend/requirements.txt
 uvicorn backend.server:app --port 8000
+# Open http://localhost:8000
+```
+
+### New layered command (beta)
+
+```bash
+uvicorn backend.app.main:app --port 8000
+# Same as above but uses the new modular structure
 ```
 
 Open http://localhost:8000 for the landing page, or http://localhost:8000/app for the app.
@@ -114,13 +149,52 @@ uvicorn backend.server:app --port 8000
 `GET /api/health` shows `"mock": false` when the key is loaded. One Sarvam key runs speech-to-text,
 extraction and text-to-speech. Extraction can point at any OpenAI-compatible model through `.env`.
 
-**Tests:** `python backend/tests/smoke_test.py` runs 44 checks in demo mode with no key and no browser: pages and offline files served,
-the same text keys in all 7 languages, the demo cycle, editing, who can see what, PIN lockout, demo-language isolation, rate-limit
-spoofing, input validation, centre matching, and audio cleanup on confirm.
-GitHub Actions runs it on every push; once the repo is connected to Render, each push to `main` also redeploys the live link.
+### 🧪 Tests
+
+**Unit & Integration Tests:**
+```bash
+# Pytest (17 tests: auth, domain, visits)
+pytest backend/tests/ -v
+
+# Smoke tests (44 checks: pages, i18n, roles, auth, visits, audio)
+python backend/tests/smoke_test.py
+
+# E2E test (Playwright: record, read-back, confirm)
+npx playwright test frontend/e2e/smoke.spec.js
+```
+
+**Coverage:** 44 smoke checks + 17 pytest tests covering auth, domain logic, visit recording, roles, validation, and offline sync.
+GitHub Actions runs all tests on every push; deployments are gated on green tests.
 
 **On a phone** the page must be HTTPS, or the browser blocks the microphone. Deploy it (below), or
 tunnel it: `npx localtunnel --port 8000`.
+
+### 📚 API Endpoints (19 total)
+
+**Auth** (phone + 4-digit PIN, no SMS provider)
+- `POST /api/signup` — Create account (name, phone, centre, pin, role, language)
+- `POST /api/login` — Authenticate (phone, pin)
+- `POST /api/demo-login` — One-tap demo (no production)
+- `POST /api/logout` — Clear session
+- `GET /api/me?soft=1` — Current user (soft=1 returns null instead of 401)
+
+**Visits** (voice recordings → extracted records)
+- `POST /api/visits` — Upload audio, get structured record
+- `GET /api/visits` — List user's visits
+- `GET /api/visits/{id}` — Fetch one visit
+- `POST /api/visits/{id}/confirm` — Save confirmed visit
+- `PATCH /api/visits/{id}` — Edit saved visit
+- `POST /api/visits/{id}/field` — Re-speak one field
+
+**Supervisor** (team view, register, CSV export)
+- `GET /api/team` — List centre members (supervisor only)
+- `GET /api/register` — Printable monthly register (supervisor only)
+- `GET /api/register.csv` — Download visits as CSV (supervisor only)
+
+**Pages & Docs**
+- `GET /` — Landing page (3D phone demo, screenshots, links)
+- `GET /app` — PWA application shell
+- `GET /api/health` — Health check (stt_model, llm_model, mock, demo_login, languages)
 
 ## Deploy (live link)
 
