@@ -76,6 +76,11 @@ def clean_centre(raw) -> str | None:
     return s if any(ch.isalpha() for ch in s) else None
 
 
+def centre_key(c):
+    s = re.sub(r"[^\w\s\u0300-\u036f\u0900-\u0dff\u0e00-\u0eff\u1000-\u109f]|[\d_]", "", str(c or "").lower(), flags=re.UNICODE)
+    return " ".join(s.split())
+
+
 def normalise(rec: dict) -> dict:
     """Force the LLM output into the schema; drop anything outside it."""
     _vac_lower = {v.lower(): v for v in VACCINES}

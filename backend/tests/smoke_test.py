@@ -20,6 +20,7 @@ os.environ["SEED_DEMO"] = "1"
 # run against a throwaway database, never the real data/ folder (set before import: server creates it on import)
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
 from backend import server  # noqa: E402
+from backend.app.services import domain  # noqa: E402
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -176,8 +177,8 @@ r_cc = cc.post("/api/signup",
                      "centre": "Ward 7, Block-B", "role": "worker", "lang": "hi"})
 check("centre is stored verbatim, comma and digits kept", r_cc.json()["user"]["centre"] == "Ward 7, Block-B", r_cc.json().get("user", {}).get("centre"))
 check("centre_key ignores case, spaces and punctuation",
-      server.centre_key("Ward 7, Block-B") == server.centre_key("  ward7  blockb "),
-      (server.centre_key("Ward 7, Block-B"), server.centre_key("  ward7  blockb ")))
+      domain.centre_key("Ward 7, Block-B") == domain.centre_key("  ward7  blockb "),
+      (domain.centre_key("Ward 7, Block-B"), domain.centre_key("  ward7  blockb ")))
 
 # 11. the audio clip is deleted from disk once the visit is confirmed
 ae = client("worker-hi")

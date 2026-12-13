@@ -18,13 +18,11 @@ Layout of this file
 All words the user sees or hears live in static/i18n.json (7 languages), shared with the frontend.
 """
 import csv
-import hashlib
 import hmac
 import html
 import io
 import json
 import re
-import secrets
 import sqlite3
 import time
 import uuid
@@ -42,26 +40,13 @@ from backend.app.services.domain import (
     label, mock_next, normalise, readback, samples_for, validate,
 )
 from backend.app.db.migrate import init_db
+from backend.app.core.rate_limit import _ip, _rl_check
+from backend.app.core.security import (
+    COOKIE, DEMO_USERS, LOCK_AFTER, LOCK_SECONDS, _sha, create_user, current_user, hash_pin, public,
+    require_user, seed_demo, start_session,
+)
 from backend.app.repositories import sessions, users, visits
 from backend.app.services.sarvam import extract, stt, tts
-
-
-
-# In-memory rate limits: {bucket_key: [timestamp, ...]}
-_rl: dict = {}
-
-def _rl_check(key: str, limit: int, window: int):
-    now = time.time()
-    times = [t for t in _rl.get(key, []) if now - t < window]
-    if len(times) >= limit:
-        raise HTTPException(429, "slowDown")
-    times.append(now)
-    _rl[key] = times
-
-def _ip(request: Request) -> str:
-    parts = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
-    return parts[-1] if parts else (request.client.host if request.client else None) or "unknown"
-
 
 
 
@@ -76,86 +61,6 @@ def load_own(vid, user):
     if not row:
         raise HTTPException(404, "notFound")
     return row
-
-
-# ----------------------------------------------------------------------------
-# AUTH: mobile number + 4-digit PIN (no SMS provider, so it runs without any key)
-# ----------------------------------------------------------------------------
-COOKIE = "bd_session"
-SESSION_DAYS = 30
-PIN_ITER = 120_000
-LOCK_AFTER, LOCK_SECONDS = 5, 300
-
-DEMO_CENTRE = "Demo Centre, Mysuru"
-DEMO_PIN = "1234"
-DEMO_USERS = {  # one-tap demo login key -> (name, phone, role, language)
-    "worker-hi": ("Radha Devi", "9000000001", "worker", "hi"),
-    "worker-kn": ("Lakshmi", "9000000002", "worker", "kn"),
-    "supervisor": ("Meena (Supervisor)", "9000000003", "supervisor", "en"),
-}
-
-
-def hash_pin(pin: str, salt_hex: str = None):
-    salt = bytes.fromhex(salt_hex) if salt_hex else secrets.token_bytes(16)
-    return hashlib.pbkdf2_hmac("sha256", pin.encode(), salt, PIN_ITER).hex(), salt.hex()
-
-
-def _sha(t):
-    return hashlib.sha256(t.encode()).hexdigest()
-
-
-def centre_key(c):
-    s = re.sub(r"[^\w\s\u0300-\u036f\u0900-\u0dff\u0e00-\u0eff\u1000-\u109f]|[\d_]", "", str(c or "").lower(), flags=re.UNICODE)
-    return " ".join(s.split())
-
-
-def create_user(name, phone, pin, role, centre, lang, demo=0):
-    h, salt = hash_pin(pin)
-    return users.insert(name, phone, h, salt, role, centre, centre_key(centre), lang, demo, time.time())
-
-
-def seed_demo():
-    if not SEED_DEMO:
-        return
-    for name, phone, role, lang in DEMO_USERS.values():
-        if not users.exists(phone):
-            create_user(name, phone, DEMO_PIN, role, DEMO_CENTRE, lang, demo=1)
-
-
-def public(u):
-    return {"id": u["id"], "name": u["name"], "role": u["role"], "centre": u["centre"],
-            "lang": u["lang"], "phone": "******" + u["phone"][-4:], "demo": bool(u["demo"])}
-
-
-def current_user(request: Request):
-    tok = request.cookies.get(COOKIE)
-    if not tok:
-        return None
-    row = sessions.user_for_token(_sha(tok), time.time())
-    if not row:
-        return None
-    u = dict(row)
-    if u["demo"] and u["session_lang"] in LANGS:  # a demo visitor's language choice stays with her session
-        u["lang"] = u["session_lang"]
-    return u
-
-
-def require_user(request: Request, role: str = None):
-    u = current_user(request)
-    if not u:
-        raise HTTPException(401, "login")
-    if role and u["role"] != role:
-        raise HTTPException(403, "forbidden")
-    return u
-
-
-def start_session(request: Request, user_row) -> JSONResponse:
-    tok = secrets.token_urlsafe(32)
-    sessions.create(_sha(tok), user_row["id"], time.time() + SESSION_DAYS * 86400, time.time())
-    resp = JSONResponse({"user": public(user_row)})
-    https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
-    resp.set_cookie(COOKIE, tok, max_age=SESSION_DAYS * 86400, httponly=True, samesite="lax", secure=https)
-    return resp
 
 
 # ----------------------------------------------------------------------------
