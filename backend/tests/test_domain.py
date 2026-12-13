@@ -2,13 +2,10 @@
 import sys
 from pathlib import Path
 
-# Add backend to path
-backend_path = Path(__file__).parent.parent
-if str(backend_path) not in sys.path:
-    sys.path.insert(0, str(backend_path))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repo root
 
 import pytest
-from app.services.domain import (
+from backend.app.services.domain import (
     normalise, validate, readback, clean_name, clean_centre,
     FIELDS, REQUIRED, RANGES
 )

@@ -12,15 +12,14 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-BACKEND = ROOT / "backend"
-sys.path.insert(0, str(BACKEND))
+sys.path.insert(0, str(ROOT))  # import as backend.server, the same name uvicorn uses
 # force demo mode (empty, not unset, so a repo-root .env can't re-populate it via setdefault)
 os.environ["SARVAM_API_KEY"] = ""
 os.environ["SEED_DEMO"] = "1"
 
 # run against a throwaway database, never the real data/ folder (set before import: server creates it on import)
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
-import server  # noqa: E402
+from backend import server  # noqa: E402
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -133,7 +132,7 @@ check("recorded_at far in past is clamped to now",
       r_clamped.get("id") and abs(now_approx - old_ts) > 30 * 86400)
 # normalise: lowercase BCG alias
 import json as _json
-from server import normalise as _norm
+from backend.server import normalise as _norm
 check("lowercase bcg normalises to BCG", "BCG" in (_norm({"vaccines_done": ["bcg"]}).get("vaccines_done") or []))
 check("NaN age is coerced to None", _norm({"age_months": float("nan")}).get("age_months") is None)
 

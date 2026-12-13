@@ -1,27 +1,15 @@
-"""Domain logic: fields, vaccines, validation, read-back sentences."""
-import json
+"""DOMAIN: everything that makes this "Bol Didi" rather than a generic voice form."""
 import math
 import re
-import time
-from pathlib import Path
-from fastapi import HTTPException, Request
 
-# Load i18n (from app root)
-_i18n_path = Path(__file__).parent.parent.parent.parent / "frontend" / "i18n.json"
-I18N = json.loads(_i18n_path.read_text(encoding="utf-8"))
-LANGS = {l["code"]: l for l in I18N["langs"]}
+from ..core.config import L
 
 
-def L(lang):
-    return I18N.get(lang) or I18N.get("hi", {})
-
-
-# Bol Didi domain constants
 VACCINES = [
     "BCG", "OPV-0", "OPV-1", "OPV-2", "OPV-3",
     "Pentavalent-1", "Pentavalent-2", "Pentavalent-3",
     "Measles-1", "Measles-2", "Hepatitis B", "Vitamin A",
-    "OPV", "Pentavalent", "Measles",
+    "OPV", "Pentavalent", "Measles",   # bare names, when no dose number is said
 ]
 
 KEYTERMS = [
@@ -34,6 +22,7 @@ KEYTERMS = [
 FIELDS = ["mother_name", "child_name", "age_months", "weight_kg", "height_cm",
           "vaccines_done", "vaccines_pending", "nutrition_status"]
 REQUIRED = ["child_name", "weight_kg"]
+# Sanity ranges to catch misheard numbers (72 kilo for 7.2). Not official ICDS limits.
 RANGES = {"age_months": (0, 72), "weight_kg": (1.0, 30.0), "height_cm": (40.0, 130.0)}
 
 EXTRACT_PROMPT = f"""You extract one child-visit record from an anganwadi worker's spoken note.
@@ -78,6 +67,9 @@ def clean_name(raw) -> str | None:
 
 
 def clean_centre(raw) -> str | None:
+    """A centre name is stored as the worker typed it (just trimmed and length-capped):
+    commas, digits and the like are kept so it reads right on the register. Matching one
+    centre to another is done on centre_key(), which ignores case, spaces and punctuation."""
     if not isinstance(raw, str):
         return None
     s = " ".join(raw.split())[:80]
@@ -85,6 +77,7 @@ def clean_centre(raw) -> str | None:
 
 
 def normalise(rec: dict) -> dict:
+    """Force the LLM output into the schema; drop anything outside it."""
     _vac_lower = {v.lower(): v for v in VACCINES}
     _vac_alias = {"polio": "OPV", "khasra": "Measles", "penta": "Pentavalent",
                   "measles1": "Measles-1", "measles2": "Measles-2",
@@ -136,6 +129,7 @@ def normalise(rec: dict) -> dict:
 
 
 def validate(rec: dict, lang: str) -> list:
+    """Problems as [{'field', 'kind': 'missing'|'range', 'say'}], worded in the worker's language."""
     s, issues = L(lang)["say"], []
     for f in REQUIRED:
         if rec.get(f) in (None, ""):
@@ -148,6 +142,7 @@ def validate(rec: dict, lang: str) -> list:
 
 
 def readback(rec: dict, lang: str) -> str:
+    """The sentence the phone speaks back, in the worker's language."""
     s, u = L(lang)["say"], L(lang)["units"]
     parts = []
     c, m = rec["child_name"], rec["mother_name"]
@@ -172,6 +167,9 @@ def readback(rec: dict, lang: str) -> str:
     return out + " " + s["question"]
 
 
+# Demo mode (no API key): each worker's recordings cycle through three visits in her language:
+# a complete one, one with the weight missing, one with a misheard weight. "truth" is what
+# re-speaking the field returns. Languages with one sample get the other two generated.
 def samples_for(lang):
     s = L(lang)["samples"]
     if len(s) >= 3:
@@ -188,23 +186,8 @@ def samples_for(lang):
     ]
 
 
-_mock_n: dict = {}
-_mock_by_visit: dict = {}
-_rl: dict = {}
-
-
-def _rl_check(key: str, limit: int, window: int):
-    now = time.time()
-    times = [t for t in _rl.get(key, []) if now - t < window]
-    if len(times) >= limit:
-        raise HTTPException(429, "slowDown")
-    times.append(now)
-    _rl[key] = times
-
-
-def _ip(request: Request) -> str:
-    parts = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
-    return parts[-1] if parts else (request.client.host if request.client else None) or "unknown"
+_mock_n: dict = {}        # (user id, language) -> how many demo recordings so far
+_mock_by_visit: dict = {}  # visit id -> the demo sample it came from
 
 
 def mock_next(user_id, lang):

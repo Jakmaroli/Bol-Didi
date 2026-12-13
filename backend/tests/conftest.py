@@ -11,7 +11,7 @@ os.environ["SEED_DEMO"] = "1"
 os.environ["SUPERVISOR_CODE"] = "demo-code"
 os.environ["DATA_DIR"] = tempfile.mkdtemp()
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repo root: import as backend.server
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 @pytest.fixture
 def test_client():
     """A FastAPI test client in demo mode, against the temporary data folder."""
-    import server
+    from backend import server
     return TestClient(server.app)
 
 
