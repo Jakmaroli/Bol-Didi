@@ -1,5 +1,16 @@
 """All SQL on the users table."""
+import sqlite3
+
 from ..db.client import db
+
+
+class PhoneTaken(Exception):
+    """The phone number already has an account."""
+
+
+def _is_duplicate_phone(e: Exception) -> bool:
+    # sqlite3 raises IntegrityError; libsql (Turso) raises a plain ValueError with the same message
+    return isinstance(e, (sqlite3.IntegrityError, ValueError)) and "UNIQUE constraint failed: users.phone" in str(e)
 
 
 def by_phone(phone):
@@ -17,7 +28,7 @@ def exists(phone) -> bool:
 
 
 def insert(name, phone, pin_hash, salt, role, centre, centre_key, lang, demo, created):
-    """Raises the driver's constraint error (sqlite3.IntegrityError locally) if the phone is taken."""
+    """Raises PhoneTaken if the phone already has an account, on SQLite and on Turso alike."""
     con = db()
     try:
         cur = con.execute(
@@ -25,6 +36,10 @@ def insert(name, phone, pin_hash, salt, role, centre, centre_key, lang, demo, cr
             "VALUES (?,?,?,?,?,?,?,?,?,?)", (name, phone, pin_hash, salt, role, centre, centre_key, lang, demo, created))
         con.commit()
         return cur.lastrowid
+    except Exception as e:
+        if _is_duplicate_phone(e):
+            raise PhoneTaken(phone) from e
+        raise
     finally:
         con.close()
 

@@ -1,5 +1,8 @@
 """Sign-up, login, lockout, sessions and the current user."""
 from conftest import new_ip, new_phone
+from fastapi.testclient import TestClient
+
+from backend import server
 
 
 def signup(client, **fields):
@@ -90,3 +93,13 @@ def test_digit_only_name_rejected(test_client):
 def test_centre_stored_verbatim(test_client):
     r = signup(test_client, centre="Ward 7, Block-B")
     assert r.json()["user"]["centre"] == "Ward 7, Block-B"
+
+
+def test_duplicate_phone_is_phone_taken():
+    # a client that turns a server crash into a 500 response instead of raising it in the test
+    c = TestClient(server.app, raise_server_exceptions=False)
+    phone = new_phone()
+    assert signup(c, phone=phone).status_code == 200
+    r = signup(c, phone=phone)
+    assert r.status_code == 409, f"{r.status_code} {r.text}"
+    assert r.json() == {"detail": "phoneTaken"}

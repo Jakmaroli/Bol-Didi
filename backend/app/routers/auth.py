@@ -1,7 +1,6 @@
 """Sign-up, login (phone + PIN), one-tap demo login, logout, and the current user."""
 import hmac
 import re
-import sqlite3
 import time
 
 from fastapi import APIRouter, HTTPException, Request
@@ -60,7 +59,7 @@ def signup(payload: SignupIn, request: Request):
             raise HTTPException(403, "supervisorInvite")
     try:
         create_user(name, phone, pin, role, centre, lang)
-    except sqlite3.IntegrityError:
+    except users.PhoneTaken:
         raise HTTPException(409, "phoneTaken")
     finally:
         user = users.by_phone(phone)
