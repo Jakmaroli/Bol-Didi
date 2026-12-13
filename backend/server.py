@@ -28,6 +28,7 @@ import time
 import uuid
 from pathlib import Path
 
+from fastapi.exceptions import RequestValidationError
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -46,6 +47,9 @@ from backend.app.core.security import (
     require_user, seed_demo, start_session,
 )
 from backend.app.repositories import sessions, users, visits
+from backend.app.schemas.auth import DemoLoginIn, LoginIn, MeUpdateIn, SignupIn
+from backend.app.schemas.errors import validation_error
+from backend.app.schemas.visits import RecordIn
 from backend.app.services.sarvam import extract, stt, tts
 
 
@@ -67,6 +71,7 @@ def load_own(vid, user):
 # API
 # ----------------------------------------------------------------------------
 app = FastAPI(title="Bol Didi")
+app.add_exception_handler(RequestValidationError, validation_error)
 init_db()
 seed_demo()
 
@@ -78,14 +83,14 @@ def health():
 
 
 @app.post("/api/signup")
-def signup(payload: dict, request: Request):
+def signup(payload: SignupIn, request: Request):
     _rl_check(f"signup:{_ip(request)}", 5, 3600)
-    name = clean_name(str(payload.get("name", "")))
-    centre = clean_centre(str(payload.get("centre", "")))
-    phone = re.sub(r"\D", "", str(payload.get("phone", "")))
-    pin, role = str(payload.get("pin", "")), payload.get("role")
-    lang = payload.get("lang") if payload.get("lang") in LANGS else DEFAULT_LANG
-    invite = str(payload.get("invite_code", "")).strip()
+    name = clean_name(str(payload.name))
+    centre = clean_centre(str(payload.centre))
+    phone = re.sub(r"\D", "", str(payload.phone))
+    pin, role = str(payload.pin), payload.role
+    lang = payload.lang if payload.lang in LANGS else DEFAULT_LANG
+    invite = str(payload.invite_code).strip()
     if not (name and centre):
         raise HTTPException(400, "badName")
     if not re.fullmatch(r"[6-9]\d{9}", phone):
@@ -107,10 +112,10 @@ def signup(payload: dict, request: Request):
 
 
 @app.post("/api/login")
-def login(payload: dict, request: Request):
+def login(payload: LoginIn, request: Request):
     _rl_check(f"login:{_ip(request)}", 20, 900)
-    phone = re.sub(r"\D", "", str(payload.get("phone", "")))
-    pin = str(payload.get("pin", ""))
+    phone = re.sub(r"\D", "", str(payload.phone))
+    pin = str(payload.pin)
     now = time.time()
     u = users.by_phone(phone)
     if u and not u["demo"] and u["locked_until"] > now:
@@ -129,8 +134,8 @@ def login(payload: dict, request: Request):
 
 
 @app.post("/api/demo-login")
-def demo_login(payload: dict, request: Request):
-    who = DEMO_USERS.get(payload.get("who"))
+def demo_login(payload: DemoLoginIn, request: Request):
+    who = DEMO_USERS.get(payload.who)
     if not SEED_DEMO or not who:
         raise HTTPException(404, "notFound")
     u = users.by_phone(who[1])
@@ -156,9 +161,9 @@ def me(request: Request, soft: int = 0):
 
 
 @app.patch("/api/me")
-def update_me(payload: dict, request: Request):
+def update_me(payload: MeUpdateIn, request: Request):
     u = require_user(request)
-    lang = payload.get("lang")
+    lang = payload.lang
     if lang not in LANGS:
         raise HTTPException(400, "badInput")
     if u["demo"]:  # shared demo accounts: keep the choice on this session only, never on the shared account
@@ -249,11 +254,11 @@ async def speak_field(vid: str, request: Request, field: str = Form(...), file: 
 
 
 @app.post("/api/visits/{vid}/confirm")
-async def confirm(vid: str, payload: dict, request: Request):
+async def confirm(vid: str, payload: RecordIn, request: Request):
     """'Haan'. The body carries the record as shown on screen, after any keyboard edits."""
     user = require_user(request, "worker")
     row = load_own(vid, user)
-    rec = normalise(payload.get("record") or {})
+    rec = normalise(payload.record or {})
     issues = validate(rec, user["lang"])  # missing required fields and impossible numbers both block saving
     if issues:
         raise HTTPException(422, issues[0]["say"])
@@ -266,13 +271,13 @@ async def confirm(vid: str, payload: dict, request: Request):
 
 
 @app.patch("/api/visits/{vid}")
-async def update_visit(vid: str, payload: dict, request: Request):
+async def update_visit(vid: str, payload: RecordIn, request: Request):
     """Correct a saved visit. Owner only; missing fields and impossible numbers are refused as on confirm."""
     user = require_user(request, "worker")
     row = load_own(vid, user)
     if row["status"] != "confirmed":
         raise HTTPException(409, "notSaved")
-    rec = normalise(payload.get("record") or {})
+    rec = normalise(payload.record or {})
     issues = validate(rec, user["lang"])
     if issues:
         raise HTTPException(422, issues[0]["say"])
