@@ -1,0 +1,49 @@
+{
+  "public": "frontend",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://bol-didi.onrender.com/api/$1"
+    },
+    {
+      "source": "/register",
+      "destination": "https://bol-didi.onrender.com/register"
+    },
+    {
+      "source": "/docs",
+      "destination": "https://bol-didi.onrender.com/docs"
+    },
+    {
+      "source": "/redoc",
+      "destination": "https://bol-didi.onrender.com/redoc"
+    },
+    {
+      "source": "/openapi.json",
+      "destination": "https://bol-didi.onrender.com/openapi.json"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    }
+  ]
+}
