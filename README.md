@@ -77,48 +77,26 @@ flowchart LR
 | No signal | Recording saved on the phone, sent automatically when signal returns, then waits for her review |
 | Any field still wrong | She taps the row and fixes it by keyboard |
 
-## 🏗️ Tech Stack
+## Tech stack
 
-| Layer | Technology | Purpose |
-|-------|-----------|---------|
-| **Frontend** | HTML, CSS, JS | PWA, 7 languages, offline-first |
-| **State** | IndexedDB, localStorage | Audio queue, demo language, session |
-| **Backend** | FastAPI + Uvicorn | 19 REST endpoints, auth, Sarvam calls |
-| **Language** | Python 3.12+ | Type hints, concurrent, modern |
-| **Database** | SQLite locally, Turso production | visits, users, sessions, persistent |
-| **Speech-to-Text** | Sarvam saaras:v4 (codemix mode) | 7 languages + English terms |
-| **LLM Extraction** | Sarvam sarvam-105b (JSON mode) | Structured 8-field record |
-| **Text-to-Speech** | Sarvam bulbul:v3 | Read-back in worker's language |
-| **Testing** | pytest + smoke tests | 17 unit tests + 44 integration checks |
-| **CI/CD** | GitHub Actions | lint, test, deploy on push |
-| **Deployment** | Docker Compose, Render, Vercel | Backend on Render, frontend on Vercel |
+| Layer | Technology |
+| --- | --- |
+| Frontend | Plain HTML, CSS and JS; installable PWA with a service worker and an IndexedDB offline queue |
+| Backend | FastAPI + Uvicorn, Python 3.12 |
+| Database | SQLite locally; Turso (libSQL) when `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` are set |
+| Speech-to-text | Sarvam Saaras v4, `codemix` mode with medical keyterms |
+| Extraction | Sarvam `sarvam-105b-conversations` (any OpenAI-compatible model can be set in `.env`) |
+| Text-to-speech | Sarvam Bulbul v3 |
+| CI | GitHub Actions runs the smoke test on every push and pull request to `main` |
+| Hosting | Render (`render.yaml`); a `Dockerfile` is also included |
 
-## 🚀 Run it (no keys needed)
-
-### Docker (Recommended)
-
-```bash
-git clone https://github.com/Jakmaroli/Bol-Didi.git
-cd Bol-Didi
-docker compose up --build
-# Open http://localhost:8000
-```
-
-### Manual Setup
+## Run it (no keys needed)
 
 ```bash
 git clone https://github.com/Jakmaroli/Bol-Didi.git
 cd Bol-Didi
 pip install -r backend/requirements.txt
 uvicorn backend.server:app --port 8000
-# Open http://localhost:8000
-```
-
-### New layered command (beta)
-
-```bash
-uvicorn backend.app.main:app --port 8000
-# Same as above but uses the new modular structure
 ```
 
 Open http://localhost:8000 for the landing page, or http://localhost:8000/app for the app.
@@ -149,52 +127,63 @@ uvicorn backend.server:app --port 8000
 `GET /api/health` shows `"mock": false` when the key is loaded. One Sarvam key runs speech-to-text,
 extraction and text-to-speech. Extraction can point at any OpenAI-compatible model through `.env`.
 
-### 🧪 Tests
+### Tests
 
-**Unit & Integration Tests:**
 ```bash
-# Pytest (17 tests: auth, domain, visits)
-pytest backend/tests/ -v
-
-# Smoke tests (44 checks: pages, i18n, roles, auth, visits, audio)
-python backend/tests/smoke_test.py
-
-# E2E test (Playwright: record, read-back, confirm)
-npx playwright test frontend/e2e/smoke.spec.js
+python backend/tests/smoke_test.py   # demo mode, no key, no browser
 ```
 
-**Coverage:** 44 smoke checks + 17 pytest tests covering auth, domain logic, visit recording, roles, validation, and offline sync.
-GitHub Actions runs all tests on every push; deployments are gated on green tests.
+The smoke test checks that pages and offline files are served, that all 7 languages have the same text
+keys, and the demo cycle, editing, who can see what, PIN lockout, demo-language isolation, rate-limit
+spoofing, input validation, centre matching and audio cleanup on confirm. GitHub Actions runs it on
+every push and pull request to `main`. Tests run against a temporary data folder (`DATA_DIR`), never `data/`.
 
 **On a phone** the page must be HTTPS, or the browser blocks the microphone. Deploy it (below), or
 tunnel it: `npx localtunnel --port 8000`.
 
-### 📚 API Endpoints (19 total)
+## API
 
-**Auth** (phone + 4-digit PIN, no SMS provider)
-- `POST /api/signup` — Create account (name, phone, centre, pin, role, language)
-- `POST /api/login` — Authenticate (phone, pin)
-- `POST /api/demo-login` — One-tap demo (no production)
-- `POST /api/logout` — Clear session
-- `GET /api/me?soft=1` — Current user (soft=1 returns null instead of 401)
+Every route in `app.routes` (sessions are an HttpOnly cookie). Everything else under `/` is a static
+file from `frontend/` (the landing page, `i18n.json`, icons), and FastAPI serves its own docs at `/docs`.
 
-**Visits** (voice recordings → extracted records)
-- `POST /api/visits` — Upload audio, get structured record
-- `GET /api/visits` — List user's visits
-- `GET /api/visits/{id}` — Fetch one visit
-- `POST /api/visits/{id}/confirm` — Save confirmed visit
-- `PATCH /api/visits/{id}` — Edit saved visit
-- `POST /api/visits/{id}/field` — Re-speak one field
+**Auth**
 
-**Supervisor** (team view, register, CSV export)
-- `GET /api/team` — List centre members (supervisor only)
-- `GET /api/register` — Printable monthly register (supervisor only)
-- `GET /api/register.csv` — Download visits as CSV (supervisor only)
+| Method | Path | Access | What it does |
+| --- | --- | --- | --- |
+| `POST` | `/api/signup` | Public; 5 per hour per IP; a supervisor needs the invite code | Create an account and start a session |
+| `POST` | `/api/login` | Public; 20 per 15 min per IP; 5 wrong PINs lock the number for 5 min | Log in with mobile number + PIN |
+| `POST` | `/api/demo-login` | Public, only while `SEED_DEMO` is on (404 otherwise) | One-tap login to a demo account |
+| `POST` | `/api/logout` | Public | End the session and clear the cookie |
+| `GET` | `/api/me` | Logged in (`?soft=1` answers `{"user": null}` instead of 401) | The current user |
+| `PATCH` | `/api/me` | Logged in | Change language (a demo account keeps it on the session only) |
 
-**Pages & Docs**
-- `GET /` — Landing page (3D phone demo, screenshots, links)
-- `GET /app` — PWA application shell
-- `GET /api/health` — Health check (stt_model, llm_model, mock, demo_login, languages)
+**Visits**
+
+| Method | Path | Access | What it does |
+| --- | --- | --- | --- |
+| `POST` | `/api/visits` | Worker; 40 per hour | Upload a voice note; returns the record, issues and read-back |
+| `POST` | `/api/visits/{vid}/field` | Worker, own visit; 40 per hour | Re-speak one field and merge it in |
+| `POST` | `/api/visits/{vid}/confirm` | Worker, own visit | Save the visit (422 if a required field is missing or out of range) |
+| `PATCH` | `/api/visits/{vid}` | Worker, own visit | Correct a saved visit (same checks as confirm) |
+| `DELETE` | `/api/visits/{vid}` | Logged in, own unconfirmed draft only | Discard a draft and its audio |
+| `GET` | `/api/visits` | Logged in: a worker gets her own, a supervisor her centre's | Confirmed visits |
+
+**Supervisor**
+
+| Method | Path | Access | What it does |
+| --- | --- | --- | --- |
+| `GET` | `/api/team` | Supervisor | Workers in her centre, monthly counts, vaccines-due list |
+| `GET` | `/api/export.csv` | Logged in: own visits for a worker, the centre for a supervisor | Confirmed visits as CSV |
+| `GET` | `/register` | Logged in: own visits for a worker, the centre for a supervisor | Printable register for this month |
+
+**Pages**
+
+| Method | Path | Access | What it does |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | Public | Health check: mock mode, demo login, languages, models |
+| `GET` | `/app` | Public | The app (app.html) |
+| `GET` | `/manifest.webmanifest` | Public | PWA manifest |
+| `GET` | `/sw.js` | Public | Service worker (never cached) |
 
 ## Deploy (live link)
 
@@ -213,9 +202,9 @@ Turso; with them unset, the app falls back to the local SQLite file, so local ru
 [cron-job.org](https://cron-job.org) that opens `/api/health` every ~10 minutes keeps it responsive
 (Render's 750 free hours/month cover one always-on service).
 
-**Vercel (optional, instant first paint).** Serve the `frontend/` folder as static files on Vercel and
-rewrite `/api/*` and the server-rendered routes to the Render URL, so the first screen appears instantly
-even while Render wakes, and the login cookie keeps working on the same origin.
+**Vercel: config included, not deployed yet.** `vercel.json` serves `frontend/` as static files and
+rewrites `/api/*`, `/register` and FastAPI's docs to the Render URL, so the browser would see one site
+and the login cookie would keep working. It has not been deployed or tested on Vercel.
 
 ## How it is built
 
@@ -223,13 +212,15 @@ even while Render wakes, and the login cookie keeps working on the same origin.
 backend/
   server.py                 FastAPI app: auth, visits, supervisor view, pages, Sarvam calls, checks
   requirements.txt
-  tests/smoke_test.py       44 checks, no key and no browser
+  tests/smoke_test.py       smoke test, no key and no browser
+  app/                      a layered restructure in progress; not used by the commands above yet
 frontend/
   index.html                landing page: 3D phone demo in 7 languages, links to /app
   app.html                  the app: language → login → record → confirm → visits / supervisor view
   i18n.json                 every word in 7 languages, shared by server, app and landing
   sw.js, manifest, icons    PWA shell for offline use
 render.yaml, Dockerfile     deploy config
+vercel.json                 static frontend on Vercel (included, not deployed yet)
 
 phone browser                                backend/server.py (FastAPI + SQLite/Turso)
   record (MediaRecorder) ──POST /api/visits──▶ Sarvam Saaras v4  → transcript (worker's language)

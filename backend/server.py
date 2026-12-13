@@ -42,10 +42,6 @@ from fastapi.staticfiles import StaticFiles
 # ----------------------------------------------------------------------------
 BASE = Path(__file__).parent.parent
 STATIC = BASE / "frontend"
-DATA = BASE / "data"
-AUDIO = DATA / "audio"
-AUDIO.mkdir(parents=True, exist_ok=True)
-DB_PATH = DATA / "boldidi.sqlite3"
 
 
 def _load_env():
@@ -60,6 +56,11 @@ def _load_env():
 
 
 _load_env()
+
+DATA = Path(os.getenv("DATA_DIR") or BASE / "data")
+AUDIO = DATA / "audio"
+AUDIO.mkdir(parents=True, exist_ok=True)
+DB_PATH = DATA / "boldidi.sqlite3"
 
 SARVAM_KEY = os.getenv("SARVAM_API_KEY", "")
 MOCK = not SARVAM_KEY

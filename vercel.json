@@ -1,49 +1,24 @@
 {
-  "public": "frontend",
+  "outputDirectory": "frontend",
   "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "https://bol-didi.onrender.com/api/$1"
-    },
-    {
-      "source": "/register",
-      "destination": "https://bol-didi.onrender.com/register"
-    },
-    {
-      "source": "/docs",
-      "destination": "https://bol-didi.onrender.com/docs"
-    },
-    {
-      "source": "/redoc",
-      "destination": "https://bol-didi.onrender.com/redoc"
-    },
-    {
-      "source": "/openapi.json",
-      "destination": "https://bol-didi.onrender.com/openapi.json"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+    { "source": "/app", "destination": "/app.html" },
+    { "source": "/api/:path*", "destination": "https://bol-didi.onrender.com/api/:path*" },
+    { "source": "/register", "destination": "https://bol-didi.onrender.com/register" },
+    { "source": "/docs", "destination": "https://bol-didi.onrender.com/docs" },
+    { "source": "/redoc", "destination": "https://bol-didi.onrender.com/redoc" },
+    { "source": "/openapi.json", "destination": "https://bol-didi.onrender.com/openapi.json" }
   ],
   "headers": [
     {
-      "source": "/(.*)",
+      "source": "/sw.js",
       "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=3600"
-        }
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "Service-Worker-Allowed", "value": "/" }
       ]
     },
     {
-      "source": "/sw.js",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=0, must-revalidate"
-        }
-      ]
+      "source": "/manifest.webmanifest",
+      "headers": [{ "key": "Content-Type", "value": "application/manifest+json" }]
     }
   ]
 }

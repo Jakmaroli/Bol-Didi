@@ -18,16 +18,9 @@ sys.path.insert(0, str(BACKEND))
 os.environ["SARVAM_API_KEY"] = ""
 os.environ["SEED_DEMO"] = "1"
 
-# run against a throwaway database, never the real data/ folder
-_tmp = tempfile.mkdtemp()
+# run against a throwaway database, never the real data/ folder (set before import: server creates it on import)
+os.environ["DATA_DIR"] = tempfile.mkdtemp()
 import server  # noqa: E402
-
-server.DATA = Path(_tmp)
-server.AUDIO = server.DATA / "audio"
-server.AUDIO.mkdir(parents=True, exist_ok=True)
-server.DB_PATH = server.DATA / "test.sqlite3"
-server.init_db()
-server.seed_demo()
 
 from fastapi.testclient import TestClient  # noqa: E402
 

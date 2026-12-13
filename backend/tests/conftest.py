@@ -1,62 +1,27 @@
 """pytest configuration and fixtures for Bol Didi tests."""
 import os
-import sqlite3
+import sys
 import tempfile
 from pathlib import Path
 
-import pytest
-from fastapi.testclient import TestClient
-
-# Set up for demo/mock mode (no Sarvam key needed)
-os.environ.pop("SARVAM_API_KEY", None)
+# Set before server is imported: it reads these, and creates its data folder, at import time.
+# SARVAM_API_KEY is empty, not unset, so a repo-root .env can't re-enable real mode.
 os.environ["SARVAM_API_KEY"] = ""
+os.environ["SEED_DEMO"] = "1"
+os.environ["SUPERVISOR_CODE"] = "demo-code"
+os.environ["DATA_DIR"] = tempfile.mkdtemp()
 
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
-@pytest.fixture
-def temp_db():
-    """Create a temporary SQLite database for testing."""
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".db") as f:
-        db_path = f.name
-    yield db_path
-    # Cleanup
-    try:
-        os.unlink(db_path)
-    except FileNotFoundError:
-        pass
-
-
-@pytest.fixture
-def temp_audio_dir():
-    """Create a temporary directory for audio files."""
-    with tempfile.TemporaryDirectory() as tmpdir:
-        yield Path(tmpdir)
+import pytest  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
 
 
 @pytest.fixture
 def test_client():
-    """Create a FastAPI test client in demo mode."""
-    # Set up demo/mock environment
-    os.environ["SARVAM_API_KEY"] = ""
-    os.environ["SEED_DEMO"] = "1"
-    os.environ["SUPERVISOR_CODE"] = "demo-code"
-
-    # Add backend to path
-    import sys
-    backend_path = Path(__file__).parent.parent
-    if str(backend_path) not in sys.path:
-        sys.path.insert(0, str(backend_path))
-
-    # Import and create app
+    """A FastAPI test client in demo mode, against the temporary data folder."""
     import server
-    app = server.app
-
-    # Initialize
-    server.init_db()
-    server.seed_demo()
-
-    # Create test client
-    client = TestClient(app)
-    yield client
+    return TestClient(server.app)
 
 
 @pytest.fixture
