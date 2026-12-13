@@ -1,6 +1,7 @@
 """stt(), extract() and tts() against a mocked Sarvam API (no network), and the real (non-demo)
-recording pipeline through POST /api/visits. Timeouts are tested as they behave today: tts()
-falls back to the phone's voice, while stt() and extract() let the timeout through (a 500)."""
+recording pipeline through POST /api/visits. A timeout or a failed connection is handled like an
+error status: stt() and extract() answer 502 (the app asks her to speak again), tts() falls back
+to the phone's voice."""
 import asyncio
 import json
 from types import SimpleNamespace
@@ -36,6 +37,8 @@ class FakeSarvam:
         mode = self.mode[url]
         if mode == "timeout":
             raise httpx.ReadTimeout("timed out", request=request)
+        if mode == "connect":
+            raise httpx.ConnectError("connection refused", request=request)
         if isinstance(mode, list):          # a sequence of statuses, one per call
             mode = mode.pop(0)
         if mode != 200:
@@ -79,10 +82,12 @@ def test_stt_error_is_502_sttFailed(fake, status):
     assert (e.value.status_code, e.value.detail) == (502, "sttFailed")
 
 
-def test_stt_timeout_is_not_caught(fake):
-    fake(stt="timeout")
-    with pytest.raises(httpx.TimeoutException):
+@pytest.mark.parametrize("mode", ["timeout", "connect"])
+def test_stt_timeout_or_no_connection_is_502_sttFailed(fake, mode):
+    fake(stt=mode)
+    with pytest.raises(HTTPException) as e:
         run(sarvam.stt(b"abc", "clip.webm", "audio/webm", "hi"))
+    assert (e.value.status_code, e.value.detail) == (502, "sttFailed")
 
 
 # ---- extract ---------------------------------------------------------------------------------
@@ -106,10 +111,12 @@ def test_extract_error_is_502_extractFailed(fake, status):
     assert (e.value.status_code, e.value.detail) == (502, "extractFailed")
 
 
-def test_extract_timeout_is_not_caught(fake):
-    fake(llm="timeout")
-    with pytest.raises(httpx.TimeoutException):
+@pytest.mark.parametrize("mode", ["timeout", "connect"])
+def test_extract_timeout_or_no_connection_is_502_extractFailed(fake, mode):
+    fake(llm=mode)
+    with pytest.raises(HTTPException) as e:
         run(sarvam.extract("..."))
+    assert (e.value.status_code, e.value.detail) == (502, "extractFailed")
 
 
 # ---- tts -------------------------------------------------------------------------------------
@@ -124,7 +131,7 @@ def test_tts_success_returns_audio(fake, monkeypatch):
     assert run(sarvam.tts("नमस्ते", "hi")) == "UklGRg=="
 
 
-@pytest.mark.parametrize("mode", [400, 500, "timeout"])
+@pytest.mark.parametrize("mode", [400, 500, "timeout", "connect"])
 def test_tts_failure_falls_back_to_phone_voice(fake, monkeypatch, mode):
     monkeypatch.setattr(sarvam, "MOCK", False)
     fake(tts=mode)
@@ -161,9 +168,12 @@ def test_real_pipeline_stt_error_is_502(fake, real):
     assert (r.status_code, r.json()) == (502, {"detail": "sttFailed"})
 
 
-def test_real_pipeline_stt_timeout_is_500(fake, monkeypatch, login):
+@pytest.mark.parametrize("stt_mode, llm_mode, detail", [("timeout", 200, "sttFailed"), (200, "timeout", "extractFailed")])
+def test_real_pipeline_timeout_is_502(fake, monkeypatch, stt_mode, llm_mode, detail):
     monkeypatch.setattr(visits_router, "MOCK", False)
-    fake(stt="timeout")
-    c = TestClient(server.app, raise_server_exceptions=False)
+    fake(stt=stt_mode, llm=llm_mode)
+    c = TestClient(server.app, raise_server_exceptions=False)   # a crash shows up as a 500, not an exception
     assert c.post("/api/demo-login", json={"who": "worker-hi"}).status_code == 200
-    assert c.post("/api/visits", files=clip()).status_code == 500
+    r = c.post("/api/visits", files=clip())
+    assert r.status_code == 502, f"{r.status_code} {r.text}"
+    assert r.json() == {"detail": detail}

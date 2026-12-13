@@ -18,9 +18,13 @@ async def stt(audio: bytes, filename: str, content_type: str, lang: str) -> str:
     if STT_MODEL.endswith("v4"):
         data["keyterms"] = json.dumps(KEYTERMS[:50], ensure_ascii=False)
     send_type = content_type.split(";")[0].strip() if content_type else "audio/webm"
-    async with httpx.AsyncClient(timeout=60) as c:
-        r = await c.post(STT_URL, headers={"api-subscription-key": SARVAM_KEY},
-                         data=data, files={"file": (filename, audio, send_type)})
+    try:
+        async with httpx.AsyncClient(timeout=60) as c:
+            r = await c.post(STT_URL, headers={"api-subscription-key": SARVAM_KEY},
+                             data=data, files={"file": (filename, audio, send_type)})
+    except httpx.HTTPError as e:  # timeout or no connection: same answer as an error status
+        print(f"Speech-to-text failed: {type(e).__name__}", flush=True)
+        raise HTTPException(502, "sttFailed")
     if r.status_code != 200:
         print(f"Speech-to-text failed: {r.status_code} {r.text[:300]}", flush=True)
         raise HTTPException(502, "sttFailed")
@@ -33,11 +37,15 @@ async def extract(transcript: str) -> dict:
             "messages": [{"role": "system", "content": EXTRACT_PROMPT},
                          {"role": "user", "content": transcript}]}
     headers = {"Authorization": f"Bearer {LLM_KEY}", "api-subscription-key": LLM_KEY}
-    async with httpx.AsyncClient(timeout=60) as c:
-        r = await c.post(LLM_URL, json=body, headers=headers)
-        if r.status_code in (400, 422):  # a provider without JSON mode: retry without it
-            body.pop("response_format")
+    try:
+        async with httpx.AsyncClient(timeout=60) as c:
             r = await c.post(LLM_URL, json=body, headers=headers)
+            if r.status_code in (400, 422):  # a provider without JSON mode: retry without it
+                body.pop("response_format")
+                r = await c.post(LLM_URL, json=body, headers=headers)
+    except httpx.HTTPError as e:  # timeout or no connection: same answer as an error status
+        print(f"Extraction failed: {type(e).__name__}", flush=True)
+        raise HTTPException(502, "extractFailed")
     if r.status_code != 200:
         print(f"Extraction failed: {r.status_code} {r.text[:300]}", flush=True)
         raise HTTPException(502, "extractFailed")
