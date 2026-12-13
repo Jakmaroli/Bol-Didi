@@ -1,0 +1,11 @@
+{
+  "name": "bol-didi-e2e",
+  "private": true,
+  "description": "Browser test for Bol Didi (the app itself has no build step)",
+  "scripts": {
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}

@@ -36,3 +36,66 @@ jobs:
       - name: No secrets or data committed
         run: |
           if git ls-files | grep -E '(^|/)\.env$|^data/'; then echo "A .env file or data/ is tracked"; exit 1; fi
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install the API
+        run: pip install -r backend/requirements.txt
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Record, read back, confirm, list (Chromium, fake microphone, demo mode)
+        run: npx playwright test
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-trace
+          path: test-results/
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: docker compose up --build (no .env, so demo mode)
+        run: docker compose up --build -d
+
+      - name: The container serves a working demo
+        run: |
+          for i in $(seq 60); do curl -fs localhost:8000/api/health && break; sleep 1; done
+          curl -fs localhost:8000/api/health | grep -q '"mock":true'
+          curl -fs -o /dev/null localhost:8000/app
+          curl -fs -c jar -b jar -X POST localhost:8000/api/demo-login -H 'content-type: application/json' -d '{"who":"worker-hi"}' -o /dev/null
+          head -c 400 /dev/zero > clip.webm
+          curl -fs -c jar -b jar -X POST localhost:8000/api/visits -F "file=@clip.webm;type=audio/webm" -o visit.json
+          python3 -c "import json; v=json.load(open('visit.json')); json.dump({'record': v['record']}, open('rec.json','w'))"
+          VID=$(python3 -c "import json; print(json.load(open('visit.json'))['id'])")
+          curl -fs -c jar -b jar -X POST "localhost:8000/api/visits/$VID/confirm" -H 'content-type: application/json' --data-binary @rec.json
+          test "$(curl -fs -b jar localhost:8000/api/visits | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')" = 1
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop
+        if: always()
+        run: docker compose down -v

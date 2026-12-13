@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+data/
+node_modules/
+test-results/
+playwright-report/
+.git/
+**/__pycache__/
+*.pyc

@@ -87,8 +87,8 @@ flowchart LR
 | Speech-to-text | Sarvam Saaras v4, `codemix` mode with medical keyterms |
 | Extraction | Sarvam `sarvam-105b-conversations` (any OpenAI-compatible model can be set in `.env`) |
 | Text-to-speech | Sarvam Bulbul v3 |
-| CI | GitHub Actions runs pytest on every push and pull request to `main`, on SQLite and on the Turso path |
-| Hosting | Render (`render.yaml`); a `Dockerfile` is also included |
+| CI | GitHub Actions on every push and pull request to `main`: pytest on SQLite and on the Turso path, the Playwright browser test, and a Docker build with a demo visit |
+| Hosting | Render (`render.yaml`), or Docker (`Dockerfile`, `docker-compose.yml`) |
 
 ## Run it (no keys needed)
 
@@ -96,8 +96,11 @@ flowchart LR
 git clone https://github.com/Jakmaroli/Bol-Didi.git
 cd Bol-Didi
 pip install -r backend/requirements.txt
-uvicorn backend.server:app --port 8000
+uvicorn backend.app.main:app --port 8000
 ```
+
+Or with Docker: `docker compose up --build`, then open http://localhost:8000. It reads `.env` if there
+is one (no key means demo mode) and keeps saved visits in a named volume.
 
 Open http://localhost:8000 for the landing page, or http://localhost:8000/app for the app.
 One tap into the demo: http://localhost:8000/app?demo=worker-hi (or `worker-kn`, `worker-ta`, … or `supervisor`).
@@ -121,7 +124,7 @@ All three are in "Demo Centre, Mysuru". Sign up with any other number to create 
 
 ```bash
 cp .env.example .env      # put your Sarvam key in SARVAM_API_KEY
-uvicorn backend.server:app --port 8000
+uvicorn backend.app.main:app --port 8000
 ```
 
 `GET /api/health` shows `"mock": false` when the key is loaded. One Sarvam key runs speech-to-text,
@@ -140,6 +143,15 @@ spoofing, input validation, centre matching and audio cleanup on confirm. Sarvam
 extraction and text-to-speech are tested against a mocked API (success, 4xx, 5xx, timeout).
 GitHub Actions runs them on every push and pull request to `main`, once on SQLite and once on the
 Turso (libSQL) path. Tests run against a temporary data folder (`DATA_DIR`), never `data/`.
+
+```bash
+npm ci && npx playwright install chromium
+npx playwright test    # starts the API in demo mode; set PYTHON if your interpreter isn't "python"
+```
+
+The browser test opens `/app` in Chromium with a fake microphone, signs in as the demo worker,
+records, checks the read-back is shown and spoken, taps yes, and finds the visit in the list.
+CI runs it, and also builds the Docker image and runs a demo visit through the container.
 
 **On a phone** the page must be HTTPS, or the browser blocks the microphone. Deploy it (below), or
 tunnel it: `npx localtunnel --port 8000`.

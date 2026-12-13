@@ -1,19 +1,16 @@
-version: "3.8"
-
+# docker compose up --build   ->  http://localhost:8000
+# With no .env (or no SARVAM_API_KEY in it) the app runs in demo mode. Saved visits live in the
+# named volume "data", so they survive restarts and rebuilds.
 services:
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    build: .
     ports:
       - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
     volumes:
-      - ./data:/app/data
-      - ./.env:/app/.env:ro
-    environment:
-      - SARVAM_API_KEY=${SARVAM_API_KEY}
-      - TURSO_DATABASE_URL=${TURSO_DATABASE_URL}
-      - TURSO_AUTH_TOKEN=${TURSO_AUTH_TOKEN}
-      - SUPERVISOR_CODE=${SUPERVISOR_CODE}
-      - SEED_DEMO=1
-    command: uvicorn backend.server:app --host 0.0.0.0 --port 8000
+      - data:/app/data
+
+volumes:
+  data:

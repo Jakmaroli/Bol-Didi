@@ -1,90 +1,54 @@
-/**
- * Playwright e2e test for Bol Didi
- *
- * Run with: npx playwright test
- *
- * This test:
- * 1. Starts the backend in demo mode
- * 2. Opens the app in Chromium
- * 3. Logs in as a demo worker
- * 4. Records audio (using fake microphone)
- * 5. Hears the read-back
- * 6. Confirms the visit
- * 7. Verifies the visit appears in the list
- */
+// The worker's core flow in a real browser, in demo mode: record with the (fake) microphone,
+// hear the read-back, tap yes, and find the visit in the list.
+const { test, expect } = require('@playwright/test');
 
-import { test, expect } from "@playwright/test";
-
-test.beforeAll(async () => {
-  // Note: Backend should be started manually with:
-  // SARVAM_API_KEY="" uvicorn backend.server:app --port 8000
-  // or:
-  // docker compose up --build
-});
-
-test("record visit, hear read-back, confirm, and see in list", async ({ browser }) => {
-  // Open in Chromium with fake microphone support
-  const context = await browser.newContext();
-  const page = await context.newPage();
-
-  // Navigate to the app
-  await page.goto("http://localhost:8000/app");
-
-  // Wait for app to load
-  await page.waitForLoadState("networkidle");
-
-  // Log in as demo worker
-  await page.click("text=Hi!");  // Demo login button or similar
-  // Or use API to log in directly
-  await page.evaluate(() => {
-    fetch("/api/demo-login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ who: "worker-hi" }),
-    });
+test.beforeEach(async ({ page }) => {
+  // Headless Chromium has no audio output: record what the app asks the phone to say instead.
+  await page.addInitScript(() => {
+    window.__spoken = [];
+    if (window.speechSynthesis) {
+      window.speechSynthesis.speak = (u) => window.__spoken.push(u.text);
+      window.speechSynthesis.cancel = () => {};
+    }
+    // Playwright can't read a multipart body holding a Blob, so note what the page puts in it.
+    window.__uploads = [];
+    const append = FormData.prototype.append;
+    FormData.prototype.append = function (name, value, filename) {
+      if (value instanceof Blob) window.__uploads.push({ name, type: value.type, size: value.size, filename });
+      return append.apply(this, arguments);
+    };
   });
-  await page.waitForTimeout(500);
-
-  // Should be on home screen
-  await expect(page.locator("text=Listen")).toBeVisible({ timeout: 5000 });
-
-  // Click Record button
-  await page.click("button:has-text('Listen')");
-
-  // In demo mode, recording should complete with demo data
-  // Wait for the read-back screen to appear
-  await expect(page.locator("text=Yes|No")).toBeVisible({ timeout: 10000 });
-
-  // Click Yes to confirm
-  await page.click("button:has-text('Yes')");
-
-  // Should see the visit in the list
-  await page.goto("http://localhost:8000/app");
-  await page.waitForLoadState("networkidle");
-
-  // Verify at least one visit is in the list
-  const visits = await page.locator("[data-testid='visit']").count();
-  expect(visits).toBeGreaterThan(0);
-
-  await context.close();
 });
 
-test("app pages load correctly", async ({ page }) => {
-  // Test that all critical pages load
-  const paths = ["/", "/app", "/"];
-
-  for (const path of paths) {
-    await page.goto(`http://localhost:8000${path}`);
-    await page.waitForLoadState("networkidle");
-
-    // Should have no console errors
-    const errors = [];
-    page.on("console", (msg) => {
-      if (msg.type() === "error") {
-        errors.push(msg.text());
-      }
-    });
-
-    expect(errors).toHaveLength(0);
+test('record, hear the read-back, tap yes, see the visit in the list', async ({ page }) => {
+  await page.goto('/app?demo=worker-hi');
+  await expect(page.locator('#s-home')).toHaveClass(/\bon\b/);
+  const guide = page.locator('#guide');
+  if (await guide.isVisible()) {                      // first-run guide: skip to the end, then close it
+    await page.click('#g-skip');
+    await page.click('#g-next');
+    await expect(guide).toBeHidden();
   }
+
+  await page.click('#b-mic');
+  await expect(page.locator('#s-rec')).toHaveClass(/\bon\b/);
+  await page.waitForTimeout(1500);                    // let the fake microphone record a little
+  await page.click('#b-stop');
+
+  await expect(page.locator('#s-confirm')).toHaveClass(/\bon\b/, { timeout: 15_000 });
+  const readback = page.locator('#say-t');
+  await expect(readback).toContainText('प्रिया');      // demo visit 1: Priya, complete
+  const said = (await readback.textContent()).trim();
+  await expect.poll(() => page.evaluate(() => window.__spoken)).toContain(said);
+
+  const [clip] = await page.evaluate(() => window.__uploads);   // the recording that was sent
+  expect(clip).toMatchObject({ name: 'file', filename: 'clip.webm' });
+  expect(clip.type).toMatch(/^audio\/webm/);
+  expect(clip.size).toBeGreaterThan(0);
+
+  await expect(page.locator('#b-yes')).toBeEnabled();
+  await page.click('#b-yes');
+  await expect(page.locator('#s-visits')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#list [data-saved]')).toHaveCount(1);
+  await expect(page.locator('#list')).toContainText('प्रिया');
 });
