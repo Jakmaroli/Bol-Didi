@@ -101,6 +101,8 @@ def normalise(rec: dict) -> dict:
 
     def _norm_vac(lst):
         out = []
+        if isinstance(lst, (int, float)):  # a number or true: JSON's only values that can't be looped over
+            lst = []
         for x in (lst or []):
             if not isinstance(x, str):
                 continue

@@ -44,7 +44,7 @@ def signup(payload: SignupIn, request: Request):
     centre = clean_centre(str(payload.centre))
     phone = re.sub(r"\D", "", str(payload.phone))
     pin, role = str(payload.pin), payload.role
-    lang = payload.lang if payload.lang in LANGS else DEFAULT_LANG
+    lang = payload.lang if isinstance(payload.lang, str) and payload.lang in LANGS else DEFAULT_LANG
     invite = str(payload.invite_code).strip()
     if not (name and centre):
         raise HTTPException(400, "badName")
@@ -88,7 +88,7 @@ def login(payload: LoginIn, request: Request):
 
 @router.post("/api/demo-login")
 def demo_login(payload: DemoLoginIn, request: Request):
-    who = DEMO_USERS.get(payload.who)
+    who = DEMO_USERS.get(payload.who) if isinstance(payload.who, str) else None
     if not SEED_DEMO or not who:
         raise HTTPException(404, "notFound")
     u = users.by_phone(who[1])
@@ -114,7 +114,7 @@ def me(request: Request, soft: int = 0):
 def update_me(payload: MeUpdateIn, request: Request):
     u = require_user(request)
     lang = payload.lang
-    if lang not in LANGS:
+    if not isinstance(lang, str) or lang not in LANGS:
         raise HTTPException(400, "badInput")
     if u["demo"]:  # shared demo accounts: keep the choice on this session only, never on the shared account
         sessions.set_lang(u["session"], lang)

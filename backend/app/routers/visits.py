@@ -116,12 +116,20 @@ async def speak_field(vid: str, request: Request, field: str = Form(...), file: 
     visits.save(vid, transcript=transcript, record=json.dumps(rec, ensure_ascii=False))
     return await respond(vid, transcript, rec, lang)
 
+def record_in(payload: RecordIn) -> dict:
+    """The record from the request body; anything but a JSON object is bad input."""
+    rec = payload.record or {}
+    if not isinstance(rec, dict):
+        raise HTTPException(400, "badInput")
+    return rec
+
+
 @router.post("/api/visits/{vid}/confirm")
 async def confirm(vid: str, payload: RecordIn, request: Request):
     """'Haan'. The body carries the record as shown on screen, after any keyboard edits."""
     user = require_user(request, "worker")
     row = load_own(vid, user)
-    rec = normalise(payload.record or {})
+    rec = normalise(record_in(payload))
     issues = validate(rec, user["lang"])  # missing required fields and impossible numbers both block saving
     if issues:
         raise HTTPException(422, issues[0]["say"])
@@ -139,7 +147,7 @@ async def update_visit(vid: str, payload: RecordIn, request: Request):
     row = load_own(vid, user)
     if row["status"] != "confirmed":
         raise HTTPException(409, "notSaved")
-    rec = normalise(payload.record or {})
+    rec = normalise(record_in(payload))
     issues = validate(rec, user["lang"])
     if issues:
         raise HTTPException(422, issues[0]["say"])
