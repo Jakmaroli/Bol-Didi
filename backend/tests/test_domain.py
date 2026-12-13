@@ -1,14 +1,5 @@
-"""Domain logic tests: validation, normalization, read-back."""
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repo root
-
-import pytest
-from backend.app.services.domain import (
-    normalise, validate, readback, clean_name, clean_centre,
-    FIELDS, REQUIRED, RANGES
-)
+"""Domain logic: name and centre cleaning, normalisation, checks and the read-back."""
+from backend.app.services.domain import centre_key, clean_centre, clean_name, normalise, readback, validate
 
 
 def test_clean_name_requires_letter():
@@ -84,3 +75,15 @@ def test_readback_complete_record():
     assert "Maya" in text
     assert "Indra" in text
     assert "7.5" in text or "7" in text  # Might format differently
+
+
+def test_lowercase_bcg_normalises():
+    assert "BCG" in (normalise({"vaccines_done": ["bcg"]}).get("vaccines_done") or [])
+
+
+def test_nan_age_is_none():
+    assert normalise({"age_months": float("nan")}).get("age_months") is None
+
+
+def test_centre_key_ignores_case_spaces_and_punctuation():
+    assert centre_key("Ward 7, Block-B") == centre_key("  ward7  blockb ")

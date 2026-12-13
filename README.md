@@ -87,7 +87,7 @@ flowchart LR
 | Speech-to-text | Sarvam Saaras v4, `codemix` mode with medical keyterms |
 | Extraction | Sarvam `sarvam-105b-conversations` (any OpenAI-compatible model can be set in `.env`) |
 | Text-to-speech | Sarvam Bulbul v3 |
-| CI | GitHub Actions runs the smoke test on every push and pull request to `main` |
+| CI | GitHub Actions runs pytest on every push and pull request to `main`, on SQLite and on the Turso path |
 | Hosting | Render (`render.yaml`); a `Dockerfile` is also included |
 
 ## Run it (no keys needed)
@@ -130,13 +130,16 @@ extraction and text-to-speech. Extraction can point at any OpenAI-compatible mod
 ### Tests
 
 ```bash
-python backend/tests/smoke_test.py   # demo mode, no key, no browser
+pip install pytest
+python -m pytest backend/tests   # demo mode, no key, no browser
 ```
 
-The smoke test checks that pages and offline files are served, that all 7 languages have the same text
+The tests check that pages and offline files are served, that all 7 languages have the same text
 keys, and the demo cycle, editing, who can see what, PIN lockout, demo-language isolation, rate-limit
-spoofing, input validation, centre matching and audio cleanup on confirm. GitHub Actions runs it on
-every push and pull request to `main`. Tests run against a temporary data folder (`DATA_DIR`), never `data/`.
+spoofing, input validation, centre matching and audio cleanup on confirm. Sarvam's speech-to-text,
+extraction and text-to-speech are tested against a mocked API (success, 4xx, 5xx, timeout).
+GitHub Actions runs them on every push and pull request to `main`, once on SQLite and once on the
+Turso (libSQL) path. Tests run against a temporary data folder (`DATA_DIR`), never `data/`.
 
 **On a phone** the page must be HTTPS, or the browser blocks the microphone. Deploy it (below), or
 tunnel it: `npx localtunnel --port 8000`.
@@ -212,7 +215,7 @@ and the login cookie would keep working. It has not been deployed or tested on V
 backend/
   server.py                 FastAPI app: auth, visits, supervisor view, pages, Sarvam calls, checks
   requirements.txt
-  tests/smoke_test.py       smoke test, no key and no browser
+  tests/                    pytest suite, no key and no browser
   app/                      a layered restructure in progress; not used by the commands above yet
 frontend/
   index.html                landing page: 3D phone demo in 7 languages, links to /app

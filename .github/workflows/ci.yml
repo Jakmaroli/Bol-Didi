@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  smoke:
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -24,20 +24,14 @@ jobs:
       - name: Install
         run: pip install -r backend/requirements.txt pytest
 
-      - name: Server compiles
-        run: python -m py_compile backend/server.py
-
-      - name: pytest (demo mode, no key)
+      - name: pytest on SQLite (demo mode, no key)
         run: python -m pytest backend/tests
 
-      - name: Smoke tests (demo mode, no key)
-        run: python backend/tests/smoke_test.py
-
-      - name: Smoke tests on the Turso path (local libSQL file)
+      - name: pytest on the Turso path (local libSQL file)
         env:
           TURSO_DATABASE_URL: /tmp/ci-turso.db
           TURSO_AUTH_TOKEN: x
-        run: python backend/tests/smoke_test.py
+        run: python -m pytest backend/tests
 
       - name: No secrets or data committed
         run: |
