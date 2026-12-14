@@ -600,6 +600,23 @@ async function queueIt(blob) { await qAdd(blob); toast(t('willSend')); refreshCo
 const FIELDS = ['mother_name', 'child_name', 'age_months', 'weight_kg', 'height_cm', 'vaccines_done', 'vaccines_pending', 'nutrition_status'];
 const REQUIRED = ['child_name', 'weight_kg'], LISTS = ['vaccines_done', 'vaccines_pending'], NUMS = ['age_months', 'weight_kg', 'height_cm'];
 const UNIT = { age_months: 'months', weight_kg: 'kg', height_cm: 'cm' };
+// A typed number, however she types it: digits in Devanagari (hi, mr), Bengali, Tamil, Telugu or Kannada,
+// a comma for the decimal point, surrounding spaces, and one unit word at the end ("8,6", "८.६", "8.6 kg").
+// Anything else, like "7 kg 200 g", is not a number (null) rather than a guess.
+const DIGIT_ZEROS = [0x0966, 0x09E6, 0x0BE6, 0x0C66, 0x0CE6];
+const UNIT_WORDS = ['kgs', 'kg', 'kilograms', 'kilogram', 'kilos', 'kilo', 'cms', 'cm', 'centimetres', 'centimetre',
+  'centimeters', 'centimeter', 'months', 'month', 'mahine', 'mahina'];
+function parseNumber(v) {
+  let s = String(v ?? '').replace(/[\u0966-\u096F\u09E6-\u09EF\u0BE6-\u0BEF\u0C66-\u0C6F\u0CE6-\u0CEF]/g, c => {
+    const n = c.charCodeAt(0); return String(n - DIGIT_ZEROS.find(z => n >= z && n <= z + 9)); });
+  s = s.trim().toLowerCase();
+  const units = [...new Set(Object.values(I18N || {}).flatMap(l => l && l.units ? Object.values(l.units) : [])
+    .map(u => u.toLowerCase()).concat(UNIT_WORDS))].sort((x, y) => y.length - x.length);
+  const unit = units.find(u => s.endsWith(u) && /[\d\s]$/.test(s.slice(0, -u.length)));
+  if (unit) s = s.slice(0, -unit.length).trim();
+  s = s.replace(',', '.');
+  return /^(\d+(\.\d+)?|\.\d+)$/.test(s) ? parseFloat(s) : null;
+}
 // Same sanity ranges as the server: an impossible number (96 kg for a 2-year-old) blocks saving until fixed.
 const RANGES = { age_months: [0, 72], weight_kg: [1, 30], height_cm: [40, 130] };
 const outOfRange = r => Object.keys(RANGES).filter(f => r[f] != null && (r[f] < RANGES[f][0] || r[f] > RANGES[f][1]));
@@ -667,7 +684,14 @@ $('rows').onclick = e => {
   inp.value = r[f] ?? ''; if (NUMS.includes(f)) inp.inputMode = 'decimal';
   inp.setAttribute('aria-label', fl(f)); row.querySelector('.v').replaceWith(inp); inp.focus();
   inp.onblur = () => { const v = inp.value.trim();
-    r[f] = NUMS.includes(f) ? (v === '' || isNaN(+v) ? null : +v) : (v || null);
+    if (NUMS.includes(f) && v !== '' && parseNumber(v) === null) {   // not a number: keep the box open, keep the old value
+      inp.setAttribute('aria-invalid', 'true');
+      if (!row.querySelector('.numerr')) inp.insertAdjacentHTML('afterend', `<div class="numerr" role="alert" style="flex-basis:100%;color:var(--danger);font-size:15px;font-weight:600">${esc(t('typeNumber'))}</div>`);
+      $('b-yes').disabled = true;   // so a tap on yes can't save the old value while the box shows something else
+      setTimeout(() => inp.focus(), 0);
+      return;
+    }
+    r[f] = NUMS.includes(f) ? parseNumber(v) : (v || null);
     cur.issues = (cur.issues || []).filter(i => i.field !== f);
     const m = blocking(r)[0];
     cur.say = !m ? (cur.issues.length ? cur.say : t('fixedAsk'))
