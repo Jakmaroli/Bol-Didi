@@ -1,8 +1,10 @@
 /* Bol Didi service worker: the app opens with no signal.
    App shell (page, words, styles, icons) is network-first with a cache fallback, so updates arrive
    whenever there is signal. Fonts are cache-first. /api/* is never cached: offline recordings are
-   queued by the page itself in IndexedDB and sent when signal returns. Bump VERSION on any change. */
-const VERSION = 'boldidi-v5';
+   queued by the page itself in IndexedDB and sent when signal returns.
+   VERSION must change whenever a shell file (anything in SHELL, or this file) changes: the new
+   name makes the browser install a fresh cache and delete the old one. */
+const VERSION = 'boldidi-v6';
 const SHELL = ['/app', '/i18n.json', '/tokens.css', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
 const FONTS_CSS = 'https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Mukta:wght@400;500;600;700;800&family=Noto+Sans+Kannada:wght@400;600;800&family=Noto+Sans+Tamil:wght@400;600;800&family=Noto+Sans+Telugu:wght@400;600;800&family=Noto+Sans+Bengali:wght@400;600;800&display=swap';
 
@@ -25,7 +27,7 @@ self.addEventListener('activate', e => {
 async function networkFirst(req, key) {
   const c = await caches.open(VERSION);
   try {
-    const res = await fetch(req);
+    const res = await fetch(req, { cache: 'no-cache' });   // revalidate with the server, never the HTTP cache's stale copy
     if (res.ok) c.put(key || req, res.clone());
     return res;
   } catch (err) {

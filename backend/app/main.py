@@ -16,7 +16,7 @@ Layout of backend/app/
   routers/       auth, visits, supervisor, pages
 All words the user sees or hears live in frontend/i18n.json (7 languages), shared with the frontend.
 """
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.staticfiles import StaticFiles
 
@@ -30,6 +30,19 @@ app = FastAPI(title="Bol Didi")
 app.add_exception_handler(RequestValidationError, validation_error)
 init_db()
 seed_demo()
+
+# The app shell: the browser must check with the server on every load and reuse its copy only when
+# the server answers 304 (unchanged). Without this it may keep showing an old version after a deploy.
+NO_CACHE = {"/", "/app", "/i18n.json", "/tokens.css", "/sw.js", "/manifest.webmanifest"}
+
+
+@app.middleware("http")
+async def revalidate_shell(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path in NO_CACHE:
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
 
 for r in (pages, auth, visits, supervisor):
     app.include_router(r.router)

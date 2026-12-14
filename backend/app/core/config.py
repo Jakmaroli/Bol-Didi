@@ -51,6 +51,11 @@ I18N = json.loads((STATIC / "i18n.json").read_text(encoding="utf-8"))
 LANGS = {l["code"]: l for l in I18N["langs"]}
 
 
+def deployed_commit() -> str:
+    """The first 7 characters of the commit Render deployed (it sets RENDER_GIT_COMMIT), or "local"."""
+    return (os.getenv("RENDER_GIT_COMMIT") or "")[:7] or "local"
+
+
 def L(lang):
     return I18N.get(lang) or I18N[DEFAULT_LANG]
 

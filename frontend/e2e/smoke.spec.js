@@ -52,3 +52,14 @@ test('record, hear the read-back, tap yes, see the visit in the list', async ({ 
   await expect(page.locator('#list [data-saved]')).toHaveCount(1);
   await expect(page.locator('#list')).toContainText('प्रिया');
 });
+
+test('the service worker installs and caches the app shell under the current VERSION', async ({ page }) => {
+  await page.goto('/app');
+  const keys = await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    const cache = await caches.open('boldidi-v6');
+    return { names: await caches.keys(), shell: (await cache.keys()).map((r) => new URL(r.url).pathname) };
+  });
+  expect(keys.names).toEqual(['boldidi-v6']);
+  expect(keys.shell).toEqual(expect.arrayContaining(['/app', '/i18n.json', '/tokens.css', '/manifest.webmanifest']));
+});
